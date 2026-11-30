@@ -105,12 +105,20 @@ it("formular contact fara cheie Maileroo → contact_submitted failure", async (
   expect(trackEvent).toHaveBeenCalledWith("contact_submitted", { result: "failure" });
 });
 
-it("trackEvent: fara distinctId si fara geoip", async () => {
+it("trackEvent: fara distinctId si fara geoip, direct la PostHog EU (nu prin proxy-ul Cloudflare)", async () => {
   const capture = vi.fn();
-  vi.doMock("posthog-node", () => ({ PostHog: class { capture = capture; } }));
+  const ctor = vi.fn();
+  vi.doMock("posthog-node", () => ({
+    PostHog: class {
+      capture = capture;
+      constructor(key: string, opts: unknown) { ctor(key, opts); }
+    },
+  }));
   vi.stubEnv("NEXT_PUBLIC_POSTHOG_KEY", "phc_test");
+  vi.stubEnv("NEXT_PUBLIC_POSTHOG_HOST", "https://e.seminarulteologicfiladelfia.ro");
   const real = await vi.importActual<typeof import("./posthog-server")>("./posthog-server");
   real.trackEvent("login_succeeded", { role: "admin" });
   expect(capture).toHaveBeenCalledWith({ event: "login_succeeded", properties: { role: "admin" }, disableGeoip: true });
+  expect(ctor).toHaveBeenCalledWith("phc_test", expect.objectContaining({ host: "https://eu.i.posthog.com" }));
   vi.doUnmock("posthog-node");
 });
