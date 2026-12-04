@@ -27,6 +27,10 @@ describe.skipIf(!connectionString)("attendance PostgreSQL integration", () => {
     pool = new Pool({ connectionString, options: `-c search_path=${schema}`, max: 4 });
     await pool.query("CREATE TABLE students (id integer PRIMARY KEY)");
     await pool.query("INSERT INTO students (id) VALUES (7), (8)");
+    // setAttendance scrie si in istoricul modificarilor (drizzle/0012); FK-ul spre admins in schema de test.
+    await pool.query("CREATE TABLE admins (id integer PRIMARY KEY)");
+    await pool.query("INSERT INTO admins (id) VALUES (1)");
+    await pool.query((await readFile("drizzle/0012_admin_audit_log.sql", "utf8")).replaceAll('"public".', ""));
     migration = await readFile("drizzle/0011_attendance_uniqueness.sql", "utf8");
     state.db = drizzle(pool);
   });

@@ -73,32 +73,32 @@ function GenerateDocumentForm({
 
   return (
     <form ref={formRef} action={formAction} className="flex flex-col gap-3 rounded-lg border p-3">
-      <p className="text-base font-medium text-foreground">Generează document nou</p>
+      <p className="text-sm font-medium text-foreground">Generează document nou</p>
       <div className="flex flex-col gap-1.5">
-        <Label className="text-base">Tip document</Label>
+        <Label className="text-sm">Tip document</Label>
         <div className="flex gap-4">
-          <label className="flex items-center gap-2 text-base">
+          <label className="flex items-center gap-2 text-sm">
             <input type="radio" name="type" value="diploma" defaultChecked className="size-5" />
             Diplomă
           </label>
-          <label className="flex items-center gap-2 text-base">
+          <label className="flex items-center gap-2 text-sm">
             <input type="radio" name="type" value="certificat" className="size-5" />
             Certificat
           </label>
         </div>
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label className="text-base">Nr. matricol (se tipărește pe document)</Label>
+        <Label className="text-sm">Nr. matricol (se tipărește pe document)</Label>
         {matricolNumber === null ? (
-          <p className="text-base text-destructive">
+          <p className="text-sm text-destructive">
             Studentul nu are număr matricol. Completează-l din „Editează”, apoi generează documentul.
           </p>
         ) : (
-          <p className="text-base font-medium text-foreground">{matricolNumber}</p>
+          <p className="text-sm font-medium text-foreground">{matricolNumber}</p>
         )}
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`issueDate-${studentId}`} className="text-base">
+        <Label htmlFor={`issueDate-${studentId}`} className="text-sm">
           Data eliberării
         </Label>
         <DatePicker
@@ -106,16 +106,16 @@ function GenerateDocumentForm({
           name="issueDate"
           defaultValue={new Date().toISOString().slice(0, 10)}
           required
-          className="h-11 md:text-base"
+          className="h-9 md:text-sm"
         />
       </div>
       {state && "error" in state && (
-        <p className="text-base text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {state.error}
         </p>
       )}
       {state && "ok" in state && (
-        <p className="text-base text-emerald-600">Document generat.</p>
+        <p className="text-sm text-emerald-600">Document generat.</p>
       )}
       <div className="flex gap-2">
         <Button
@@ -138,7 +138,7 @@ function GenerateDocumentForm({
 
 function DocumentsList({ documents }: { documents: DocumentSummary[] }) {
   if (documents.length === 0) {
-    return <p className="text-base text-muted-foreground">Niciun document generat încă.</p>;
+    return <p className="text-sm text-muted-foreground">Niciun document generat încă.</p>;
   }
 
   return (
@@ -146,7 +146,7 @@ function DocumentsList({ documents }: { documents: DocumentSummary[] }) {
       {documents.map((doc) => (
         <li
           key={doc.id}
-          className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-base"
+          className="flex items-center justify-between gap-2 rounded-md border px-3 py-2 text-sm"
         >
           <span>
             {doc.type === "diploma" ? "Diplomă" : "Certificat"} · Nr. {doc.issueNumber} din{" "}
@@ -200,7 +200,7 @@ function GraduateCard({
         render={
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-3 rounded-lg border bg-card p-4 text-left hover:bg-muted/50"
+            className="flex w-full items-center justify-between gap-3 rounded-lg border bg-card p-3 text-left hover:bg-muted/50"
           />
         }
       >
@@ -216,7 +216,7 @@ function GraduateCard({
           <DialogTitle>{student.fullName}</DialogTitle>
         </DialogHeader>
 
-        <dl className="grid grid-cols-2 gap-3 text-base">
+        <dl className="grid grid-cols-2 gap-3 text-sm">
           <div>
             <dt className="text-muted-foreground">Nr. matricol</dt>
             <dd className="font-medium text-foreground">{student.matricolNumber ?? "—"}</dd>
@@ -236,13 +236,13 @@ function GraduateCard({
         </dl>
 
         <div>
-          <p className="text-base font-medium text-foreground">Note</p>
+          <p className="text-sm font-medium text-foreground">Note</p>
           {grades.length === 0 ? (
-            <p className="mt-1 text-base text-muted-foreground">Nicio notă înregistrată.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Nicio notă înregistrată.</p>
           ) : (
             <ul className="mt-2 flex flex-col gap-1.5">
               {grades.map((g) => (
-                <li key={g.id} className="flex items-center justify-between text-base">
+                <li key={g.id} className="flex items-center justify-between text-sm">
                   <span className="text-foreground">{g.subject}</span>
                   <span className="text-muted-foreground">
                     {g.grade} · {new Date(g.gradedAt).toLocaleDateString("ro-RO")}
@@ -255,10 +255,10 @@ function GraduateCard({
 
         {student.isHistoricalImport ? (
           <div>
-            <p className="text-base font-medium text-foreground">
+            <p className="text-sm font-medium text-foreground">
               Rând istoric (arhivă pe hârtie)
             </p>
-            <p className="mt-1 text-base text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               {student.notes || "Fără observații."} Nu are cont de portal și nu poate primi
               diplomă/certificat generat.
             </p>
@@ -266,7 +266,7 @@ function GraduateCard({
         ) : (
           <>
             <div>
-              <p className="text-base font-medium text-foreground">Documente generate</p>
+              <p className="text-sm font-medium text-foreground">Documente generate</p>
               <div className="mt-2">
                 <DocumentsList documents={documents} />
               </div>
@@ -338,7 +338,7 @@ export function GraduatesTable({
         {sortedGroups.map(([year, yearGraduates]) => (
           <AccordionItem key={year} value={year}>
             <AccordionTrigger>
-              <h2 className="font-heading text-lg font-semibold text-foreground">
+              <h2 className="font-heading text-base font-semibold text-foreground">
                 {year} <span className="text-muted-foreground">({yearGraduates.length})</span>
               </h2>
             </AccordionTrigger>

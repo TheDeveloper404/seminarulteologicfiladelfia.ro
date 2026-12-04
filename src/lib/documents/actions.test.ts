@@ -2,14 +2,25 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 
 const selectMock = vi.fn();
 const insertValuesMock = vi.fn();
+const auditMock = vi.fn();
+const insert = () => ({
+  values: (v: unknown) => {
+    insertValuesMock(v);
+    return { returning: async () => [{ id: 41 }] };
+  },
+});
 vi.mock("@/db", () => ({
   db: {
     select: () => ({ from: () => ({ where: () => ({ limit: () => selectMock() }) }) }),
-    insert: () => ({ values: (v: unknown) => insertValuesMock(v) }),
+    transaction: (fn: (tx: unknown) => unknown) => fn({ insert }),
   },
 }));
+vi.mock("@/lib/audit/admin-audit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/audit/admin-audit")>()),
+  recordAdminChange: (_tx: unknown, session: unknown, entry: unknown) => auditMock(session, entry),
+}));
 
-vi.mock("@/lib/auth/require-admin", () => ({ requireAdmin: vi.fn().mockResolvedValue({}) }));
+vi.mock("@/lib/auth/require-admin", () => ({ requireAdmin: vi.fn().mockResolvedValue({ adminId: 1 }) }));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 const generatePdfMock = vi.fn();
@@ -37,6 +48,7 @@ describe("generateGraduationDocument — Nr. de pe document = număr matricol", 
   beforeEach(() => {
     selectMock.mockReset();
     insertValuesMock.mockReset();
+    auditMock.mockReset().mockResolvedValue(undefined);
     generatePdfMock.mockReset().mockResolvedValue(new Uint8Array([1]));
   });
 
@@ -48,6 +60,12 @@ describe("generateGraduationDocument — Nr. de pe document = număr matricol", 
     expect(result).toEqual({ ok: true });
     expect(generatePdfMock).toHaveBeenCalledWith(expect.objectContaining({ issueNumber: "713" }));
     expect(insertValuesMock).toHaveBeenCalledWith(expect.objectContaining({ issueNumber: "713" }));
+    expect(auditMock).toHaveBeenCalledExactlyOnceWith({ adminId: 1 }, {
+      action: "document.generate",
+      studentId: 7,
+      summary: "Diploma generata: nr. 713 din 21.09.2026",
+      details: { documentId: 41, type: "diploma", issueNumber: "713", issueDate: "2026-09-21" },
+    });
   });
 
   it("ignoră un issueNumber trimis de client — nu se poate tipări alt număr", async () => {

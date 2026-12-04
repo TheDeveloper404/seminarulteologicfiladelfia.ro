@@ -57,22 +57,22 @@ export default async function GalleryPage() {
           />
         ) : (
           <div className="h-fit overflow-x-auto rounded-lg border">
-            <table className="w-full text-base">
+            <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
-                  <th className="p-4 font-medium whitespace-nowrap">An</th>
-                  <th className="w-full p-4 font-medium">Titlu</th>
-                  <th className="p-4 font-medium whitespace-nowrap">Poze</th>
-                  <th className="p-4" />
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">An</th>
+                  <th className="w-full px-4 py-2.5 font-medium">Titlu</th>
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">Poze</th>
+                  <th className="px-4 py-2.5" />
                 </tr>
               </thead>
               <tbody>
                 {albums.map((album) => (
                   <tr key={album.id} className="border-t">
-                    <td className="p-4 whitespace-nowrap">{album.year}</td>
-                    <td className="p-4">{album.title}</td>
-                    <td className="p-4 whitespace-nowrap">{album.photoCount}</td>
-                    <td className="p-4 text-right whitespace-nowrap">
+                    <td className="px-4 py-2.5 whitespace-nowrap">{album.year}</td>
+                    <td className="px-4 py-2.5">{album.title}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">{album.photoCount}</td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">
                       <div className="flex justify-end gap-2">
                         <Button
                           variant="outline"

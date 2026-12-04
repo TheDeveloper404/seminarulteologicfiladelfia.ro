@@ -42,14 +42,14 @@ export function UploadPhotosForm({ albumId }: { albumId: number }) {
         onChange={handleFileChange}
       />
       {state?.error && (
-        <p className="text-base text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {state.error}
         </p>
       )}
       <Button
         type="button"
         size="lg"
-        className="text-base"
+        className="text-sm"
         disabled={isPending}
         onClick={() => fileInputRef.current?.click()}
       >

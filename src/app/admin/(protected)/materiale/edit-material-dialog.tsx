@@ -58,7 +58,7 @@ export function EditMaterialDialog({
 
           <div className="mt-4 flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`edit-title-${materialId}`} className="text-base">
+              <Label htmlFor={`edit-title-${materialId}`} className="text-sm">
                 Titlu
               </Label>
               <Input
@@ -67,11 +67,11 @@ export function EditMaterialDialog({
                 defaultValue={title}
                 maxLength={255}
                 required
-                className="h-11 md:text-base"
+                className="h-9 md:text-sm"
               />
             </div>
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`edit-description-${materialId}`} className="text-base">
+              <Label htmlFor={`edit-description-${materialId}`} className="text-sm">
                 Descriere (opțional)
               </Label>
               <Textarea
@@ -79,11 +79,11 @@ export function EditMaterialDialog({
                 name="description"
                 defaultValue={description ?? ""}
                 rows={3}
-                className="md:text-base"
+                className="md:text-sm"
               />
             </div>
             {state && "error" in state && (
-              <p className="text-base text-destructive" role="alert">
+              <p className="text-sm text-destructive" role="alert">
                 {state.error}
               </p>
             )}

@@ -34,7 +34,7 @@ export function GradeRow({ studentId, grade }: { studentId: number; grade: Grade
   if (editing) {
     return (
       <tr className="border-t">
-        <td colSpan={4} className="p-4">
+        <td colSpan={4} className="px-4 py-2.5">
           <form action={formAction} className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1.5">
               <label htmlFor={`subject-${grade.id}`} className="text-sm font-medium">
@@ -44,7 +44,7 @@ export function GradeRow({ studentId, grade }: { studentId: number; grade: Grade
                 id={`subject-${grade.id}`}
                 name="subject"
                 defaultValue={grade.subject}
-                className="h-10"
+                className="h-9"
                 required
               />
             </div>
@@ -60,7 +60,7 @@ export function GradeRow({ studentId, grade }: { studentId: number; grade: Grade
                 max="10"
                 step="0.01"
                 defaultValue={grade.grade}
-                className="h-10 w-24"
+                className="h-9 w-24"
                 required
               />
             </div>
@@ -72,7 +72,7 @@ export function GradeRow({ studentId, grade }: { studentId: number; grade: Grade
                 id={`gradedAt-${grade.id}`}
                 name="gradedAt"
                 defaultValue={grade.gradedAt}
-                className="h-10"
+                className="h-9"
                 required
               />
             </div>
@@ -96,10 +96,10 @@ export function GradeRow({ studentId, grade }: { studentId: number; grade: Grade
 
   return (
     <tr className="border-t">
-      <td className="p-4">{grade.subject}</td>
-      <td className="p-4 whitespace-nowrap">{grade.grade}</td>
-      <td className="p-4 whitespace-nowrap">{grade.gradedAt}</td>
-      <td className="p-4 whitespace-nowrap">
+      <td className="px-4 py-2.5">{grade.subject}</td>
+      <td className="px-4 py-2.5 whitespace-nowrap">{grade.grade}</td>
+      <td className="px-4 py-2.5 whitespace-nowrap">{grade.gradedAt}</td>
+      <td className="px-4 py-2.5 whitespace-nowrap">
         <div className="flex items-center gap-2">
           <Button
             type="button"

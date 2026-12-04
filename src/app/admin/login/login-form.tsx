@@ -28,7 +28,7 @@ export function LoginForm() {
       <CardContent>
         <form action={formAction} className="flex flex-col gap-5">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="email" className="text-base">
+            <Label htmlFor="email" className="text-sm">
               Email
             </Label>
             <Input
@@ -36,32 +36,32 @@ export function LoginForm() {
               name="email"
               type="email"
               autoComplete="username"
-              className="h-11 md:text-base"
+              className="h-9 md:text-sm"
               required
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="password" className="text-base">
+            <Label htmlFor="password" className="text-sm">
               Parolă
             </Label>
             <PasswordInput
               id="password"
               name="password"
               autoComplete="current-password"
-              className="h-11 md:text-base"
+              className="h-9 md:text-sm"
               required
             />
           </div>
           <TurnstileWidget onReadyChange={setTurnstileReady} resetSignal={state} />
           {state?.error && (
-            <p className="text-base text-destructive" role="alert">
+            <p className="text-sm text-destructive" role="alert">
               {state.error}
             </p>
           )}
           <Button
             type="submit"
             size="lg"
-            className="w-full text-base"
+            className="w-full text-sm"
             disabled={isPending || !turnstileReady}
           >
             {isPending

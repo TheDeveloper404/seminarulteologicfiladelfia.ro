@@ -6,6 +6,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { students, studentTuition, tuitionMonths } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { formatAuditMonth, recordAdminChange } from "@/lib/audit/admin-audit";
 
 export type TuitionFormState = { error?: string; success?: string } | null;
 
@@ -32,6 +33,11 @@ export async function createTuitionMonth(
         select ${row.id}, ${students.id} from ${students}
         where ${eq(students.graduated, false)}
       `);
+      await recordAdminChange(tx, session, {
+        action: "tuition.month_create",
+        summary: `Luna de taxe ${formatAuditMonth(month)} adaugata (60 lei)`,
+        details: { month },
+      });
       return true;
     });
     if (!created) return { error: "Luna este deja adăugată." };
@@ -59,9 +65,29 @@ export async function setTuitionPaid(
   }
 
   try {
-    const rows = await db.update(studentTuition).set({ paid })
-      .where(eq(studentTuition.id, feeId)).returning({ id: studentTuition.id });
-    if (rows.length === 0) return { error: "Plata nu a fost găsită." };
+    const found = await db.transaction(async (tx) => {
+      const [fee] = await tx
+        .select({ paid: studentTuition.paid, studentId: studentTuition.studentId, month: tuitionMonths.month })
+        .from(studentTuition)
+        .innerJoin(tuitionMonths, eq(tuitionMonths.id, studentTuition.monthId))
+        .where(eq(studentTuition.id, feeId))
+        .limit(1)
+        // Doar randul platii; fara `of`, ar bloca si luna comuna si ar serializa toate bifele lunii.
+        .for("update", { of: studentTuition });
+      if (!fee) return false;
+
+      await tx.update(studentTuition).set({ paid }).where(eq(studentTuition.id, feeId));
+      if (fee.paid !== paid) {
+        await recordAdminChange(tx, session, {
+          action: "tuition.payment",
+          studentId: fee.studentId,
+          summary: `Taxa ${formatAuditMonth(fee.month)}: ${paid ? "platita" : "neplatita"}`,
+          details: { feeId, month: fee.month, from: fee.paid, to: paid },
+        });
+      }
+      return true;
+    });
+    if (!found) return { error: "Plata nu a fost găsită." };
   } catch {
     return { error: "Plata nu a putut fi actualizată. Încearcă din nou." };
   }

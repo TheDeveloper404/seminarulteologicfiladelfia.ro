@@ -8,11 +8,16 @@ const mocks = vi.hoisted(() => ({
   conflict: vi.fn(), monthReturning: vi.fn(), execute: vi.fn(),
   update: vi.fn(), set: vi.fn(),
   where: vi.fn(), returning: vi.fn(), revalidate: vi.fn(), redirect: vi.fn(),
+  select: vi.fn(), fee: vi.fn(), audit: vi.fn(),
 }));
 vi.mock("@/lib/auth/require-admin", () => ({ requireAdmin: mocks.admin }));
 vi.mock("@/db", () => ({ db: { transaction: mocks.transaction, update: mocks.update } }));
 vi.mock("next/cache", () => ({ revalidatePath: mocks.revalidate }));
 vi.mock("next/navigation", () => ({ redirect: mocks.redirect }));
+vi.mock("@/lib/audit/admin-audit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/audit/admin-audit")>()),
+  recordAdminChange: mocks.audit,
+}));
 
 const { createTuitionMonth, setTuitionPaid } = await import("./actions");
 const redirectSignal = new Error("mock redirect control flow");
@@ -25,7 +30,7 @@ function form(month: string | null = "2026-10") {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  mocks.admin.mockResolvedValue({ role: "admin" });
+  mocks.admin.mockResolvedValue({ role: "admin", adminId: 1 });
   mocks.redirect.mockImplementation(() => { throw redirectSignal; });
   mocks.monthReturning.mockResolvedValue([{ id: 17 }]);
   mocks.conflict.mockReturnValue({ returning: mocks.monthReturning });
@@ -33,10 +38,14 @@ beforeEach(() => {
   mocks.execute.mockResolvedValue(undefined);
   mocks.insert.mockReturnValue({ values: mocks.values });
   mocks.transaction.mockImplementation(async (callback) => callback({
-    insert: mocks.insert, execute: mocks.execute,
+    insert: mocks.insert, execute: mocks.execute, select: mocks.select, update: mocks.update,
   }));
-  mocks.returning.mockResolvedValue([{ id: 31 }]);
-  mocks.where.mockReturnValue({ returning: mocks.returning });
+  mocks.audit.mockResolvedValue(undefined);
+  mocks.fee.mockResolvedValue([{ paid: false, studentId: 7, month: "2026-10-01" }]);
+  mocks.select.mockReturnValue({
+    from: () => ({ innerJoin: () => ({ where: () => ({ limit: () => ({ for: mocks.fee }) }) }) }),
+  });
+  mocks.where.mockResolvedValue(undefined);
   mocks.set.mockReturnValue({ where: mocks.where });
   mocks.update.mockReturnValue({ set: mocks.set });
 });
@@ -93,6 +102,17 @@ describe("createTuitionMonth", () => {
       'insert into "student_tuition" ("month_id", "student_id") select $1, "students"."id" from "students" where "students"."graduated" = $2',
     );
     expect(snapshot.params).toEqual([17, false]);
+    expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ adminId: 1 }), {
+      action: "tuition.month_create",
+      summary: "Luna de taxe 10.2026 adaugata (60 lei)",
+      details: { month: "2026-10" },
+    });
+  });
+
+  it("should not create the month when the history entry cannot be written", async () => {
+    mocks.audit.mockRejectedValue(new Error("audit insert failed"));
+    expect(await createTuitionMonth(null, form())).toEqual({ error: "Luna nu a putut fi adăugată. Încearcă din nou." });
+    expect(mocks.redirect).not.toHaveBeenCalled();
   });
 
   // Aceeasi luna nu poate fi adaugata de doua ori.
@@ -153,15 +173,35 @@ describe("setTuitionPaid", () => {
     expect(mocks.revalidate.mock.calls).toEqual([["/admin/taxe"], ["/portal/taxe"], ["/admin/taxe"], ["/portal/taxe"]]);
   });
 
+  // Istoric: schimbarea unei plati ramane cu luna si valoarea veche/noua; o cerere repetata nu dubleaza intrarea.
+  it("should record a payment change once, not on a repeated identical request", async () => {
+    mocks.fee.mockResolvedValueOnce([{ paid: false, studentId: 7, month: "2026-10-01" }])
+      .mockResolvedValueOnce([{ paid: true, studentId: 7, month: "2026-10-01" }]);
+    await setTuitionPaid(31, true, null, form());
+    await setTuitionPaid(31, true, null, form());
+    expect(mocks.audit).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ adminId: 1 }), {
+      action: "tuition.payment",
+      studentId: 7,
+      summary: "Taxa 10.2026: platita",
+      details: { feeId: 31, month: "2026-10-01", from: false, to: true },
+    });
+  });
+
+  it("should not report success when the history entry cannot be written", async () => {
+    mocks.audit.mockRejectedValue(new Error("audit insert failed"));
+    expect(await setTuitionPaid(31, true, null, form())).toEqual({ error: "Plata nu a putut fi actualizată. Încearcă din nou." });
+    expect(mocks.revalidate).not.toHaveBeenCalled();
+  });
+
   it("should report a missing fee without revalidating", async () => {
-    mocks.returning.mockResolvedValue([]);
+    mocks.fee.mockResolvedValue([]);
     expect(await setTuitionPaid(31, true, null, form())).toEqual({ error: "Plata nu a fost găsită." });
     expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
   it("should hide database details when updating fails", async () => {
     const failure = new Error("private database host password SQL details");
-    mocks.returning.mockRejectedValue(failure);
+    mocks.where.mockRejectedValue(failure);
     const result = await setTuitionPaid(31, true, null, form());
     expect(result).toEqual({ error: "Plata nu a putut fi actualizată. Încearcă din nou." });
     expect(JSON.stringify(result)).not.toContain(failure.message);

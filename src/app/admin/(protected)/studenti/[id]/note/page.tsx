@@ -68,16 +68,16 @@ export default async function StudentGradesPage({
       </Card>
 
       {studentGrades.length === 0 ? (
-        <p className="mt-6 text-base text-muted-foreground">Nicio notă înregistrată.</p>
+        <p className="mt-6 text-sm text-muted-foreground">Nicio notă înregistrată.</p>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-lg border">
-          <table className="w-full text-base">
+          <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="w-full p-4 font-medium">Disciplină</th>
-                <th className="p-4 font-medium whitespace-nowrap">Notă</th>
-                <th className="p-4 font-medium whitespace-nowrap">Data</th>
-                <th className="p-4 font-medium whitespace-nowrap">Acțiuni</th>
+                <th className="w-full px-4 py-2.5 font-medium">Disciplină</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Notă</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Data</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Acțiuni</th>
               </tr>
             </thead>
             <tbody>

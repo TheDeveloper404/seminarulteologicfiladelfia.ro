@@ -119,7 +119,7 @@ export default async function PortalDashboardPage() {
             <CardTitle>Ultimele note</CardTitle>
             <Link
               href="/portal/note"
-              className="flex shrink-0 items-center gap-1 text-base text-primary underline"
+              className="flex shrink-0 items-center gap-1 text-sm text-primary underline"
             >
               Toate notele
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -127,7 +127,7 @@ export default async function PortalDashboardPage() {
           </CardHeader>
           <CardContent>
             {recentGrades.length === 0 ? (
-              <p className="text-base text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Notele acordate de profesori vor apărea aici.
               </p>
             ) : (
@@ -156,7 +156,7 @@ export default async function PortalDashboardPage() {
             <CardTitle>Materiale recente</CardTitle>
             <Link
               href="/portal/materiale"
-              className="flex shrink-0 items-center gap-1 text-base text-primary underline"
+              className="flex shrink-0 items-center gap-1 text-sm text-primary underline"
             >
               Toate materialele
               <ArrowRight className="size-4" aria-hidden="true" />
@@ -164,7 +164,7 @@ export default async function PortalDashboardPage() {
           </CardHeader>
           <CardContent>
             {recentMaterials.length === 0 ? (
-              <p className="text-base text-muted-foreground">
+              <p className="text-sm text-muted-foreground">
                 Materialele publicate de seminar vor apărea aici.
               </p>
             ) : (

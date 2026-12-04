@@ -4,6 +4,7 @@ import { desc, eq } from "drizzle-orm";
 import { CalendarCheck, CalendarDays, Percent } from "lucide-react";
 import { db } from "@/db";
 import { attendance } from "@/db/schema";
+import { attendanceRate } from "@/lib/attendance/stats";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { StatCard } from "@/components/app-shell/stat-card";
@@ -24,9 +25,7 @@ export default async function StudentAttendancePage() {
         .orderBy(desc(attendance.sessionDate))
     : [];
 
-  const presentCount = records.filter((record) => record.present).length;
-  const rate =
-    records.length > 0 ? Math.round((presentCount / records.length) * 100) : null;
+  const { present: presentCount, percent: rate } = attendanceRate(records);
 
   return (
     <div className="space-y-8">
@@ -63,20 +62,20 @@ export default async function StudentAttendancePage() {
           </div>
 
           <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full text-base">
+            <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
-                  <th className="w-full p-4 font-medium">Sesiune</th>
-                  <th className="p-4 font-medium whitespace-nowrap">Prezent</th>
+                  <th className="w-full px-4 py-2.5 font-medium">Sesiune</th>
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">Prezent</th>
                 </tr>
               </thead>
               <tbody>
                 {records.map((record) => (
                   <tr key={record.id} className="border-t">
-                    <td className="p-4">
+                    <td className="px-4 py-2.5">
                       {new Date(record.sessionDate).toLocaleDateString("ro-RO")}
                     </td>
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-4 py-2.5 whitespace-nowrap">
                       <Badge variant={record.present ? "default" : "secondary"}>
                         {record.present ? "Prezent" : "Absent"}
                       </Badge>

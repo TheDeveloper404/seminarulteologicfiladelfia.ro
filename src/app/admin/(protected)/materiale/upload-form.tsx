@@ -35,9 +35,13 @@ export function UploadForm() {
   }
 
   return (
-    <form ref={formRef} action={formAction} className="flex flex-col gap-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      className="grid grid-cols-1 gap-4 md:grid-cols-[1fr_auto] md:items-end"
+    >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="title" className="text-base">
+        <Label htmlFor="title" className="text-sm">
           Titlu
         </Label>
         <Input
@@ -45,14 +49,8 @@ export function UploadForm() {
           name="title"
           ref={titleInputRef}
           placeholder="Se completează automat din numele fișierului"
-          className="h-11 md:text-base"
+          className="h-9 md:text-sm"
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <Label htmlFor="description" className="text-base">
-          Descriere (opțional)
-        </Label>
-        <Input id="description" name="description" className="h-11 md:text-base" />
       </div>
       <input
         ref={fileInputRef}
@@ -65,14 +63,14 @@ export function UploadForm() {
         onChange={handleFileChange}
       />
       {state?.error && (
-        <p className="text-base text-destructive" role="alert">
+        <p className="text-sm text-destructive md:order-last md:col-span-2" role="alert">
           {state.error}
         </p>
       )}
       <Button
         type="button"
         size="lg"
-        className="text-base"
+        className="h-9 text-sm"
         disabled={isPending}
         onClick={() => fileInputRef.current?.click()}
       >

@@ -6,8 +6,10 @@ import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { graduationDocuments, sessions, students } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { recordAdminChange } from "@/lib/audit/admin-audit";
 import { deleteGeneratedDocumentFile } from "@/lib/documents/storage";
 import { addNewStudentToTuition } from "@/lib/tuition/enroll";
+import { describeStudentChanges } from "./audit-diff";
 import { generateUniquePublicId } from "./generate-public-id";
 import {
   isMatricolConflict,
@@ -22,7 +24,7 @@ export async function createStudent(
   _prevState: StudentFormState,
   formData: FormData
 ): Promise<StudentFormState> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -50,8 +52,14 @@ export async function createStudent(
         email: email || null,
         enrollmentYear,
         studyYear,
-      }).returning({ id: students.id });
+      }).returning({ id: students.id, matricolNumber: students.matricolNumber });
       await addNewStudentToTuition(tx, created.id);
+      await recordAdminChange(tx, session, {
+        action: "student.create",
+        studentId: created.id,
+        summary: `Student adaugat (nr. matricol ${created.matricolNumber}, anul ${studyYear}, inscris ${enrollmentYear})`,
+        details: { matricolNumber: created.matricolNumber, studyYear, enrollmentYear },
+      });
     })
   );
 
@@ -64,7 +72,7 @@ export async function updateStudent(
   _prevState: StudentFormState,
   formData: FormData
 ): Promise<StudentFormState> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const fullName = String(formData.get("fullName") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -109,27 +117,45 @@ export async function updateStudent(
       : new Date()
     : null;
 
+  const values = {
+    matricolNumber: matricol.value,
+    fullName,
+    phone: phone || null,
+    email: email || null,
+    enrollmentYear,
+    studyYear,
+    graduated,
+    graduatedAt,
+    birthDate: birthDateInput || null,
+    birthLocality: birthLocality || null,
+    birthCounty: birthCounty || null,
+    address: address || null,
+    baptismDate: baptismDateInput || null,
+    homeChurch: homeChurch || null,
+    notes: notes || null,
+  };
+
   try {
-    await db
-      .update(students)
-      .set({
-        matricolNumber: matricol.value,
-        fullName,
-        phone: phone || null,
-        email: email || null,
-        enrollmentYear,
-        studyYear,
-        graduated,
-        graduatedAt,
-        birthDate: birthDateInput || null,
-        birthLocality: birthLocality || null,
-        birthCounty: birthCounty || null,
-        address: address || null,
-        baptismDate: baptismDateInput || null,
-        homeChurch: homeChurch || null,
-        notes: notes || null,
-      })
-      .where(eq(students.id, studentId));
+    await db.transaction(async (tx) => {
+      const [previous] = await tx
+        .select()
+        .from(students)
+        .where(eq(students.id, studentId))
+        .limit(1)
+        .for("update");
+
+      if (!previous) return;
+      await tx.update(students).set(values).where(eq(students.id, studentId));
+
+      const change = describeStudentChanges(previous, values);
+      if (!change) return;
+      await recordAdminChange(tx, session, {
+        action: "student.update",
+        studentId,
+        summary: change.summary,
+        details: change.details,
+      });
+    });
   } catch (error) {
     if (isMatricolConflict(error)) {
       return { error: `Numărul matricol ${matricol.value} este deja atribuit altui student.` };
@@ -154,7 +180,7 @@ export async function updateStudent(
 }
 
 export async function deleteStudent(studentId: number): Promise<void> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   // Cascada din schema (graduation_documents.student_id ON DELETE CASCADE) șterge rândurile din
   // DB, dar nu și fișierele PDF de pe disc — trebuie șterse explicit înainte, la fel ca în
@@ -164,7 +190,20 @@ export async function deleteStudent(studentId: number): Promise<void> {
     .from(graduationDocuments)
     .where(eq(graduationDocuments.studentId, studentId));
 
-  await db.delete(students).where(eq(students.id, studentId));
+  await db.transaction(async (tx) => {
+    const [deleted] = await tx
+      .delete(students)
+      .where(eq(students.id, studentId))
+      .returning({ matricolNumber: students.matricolNumber, graduated: students.graduated });
+    if (!deleted) return;
+
+    await recordAdminChange(tx, session, {
+      action: "student.delete",
+      studentId,
+      summary: `${deleted.graduated ? "Absolvent" : "Student"} sters (nr. matricol ${deleted.matricolNumber ?? "—"}), cu notele, prezenta si taxele lui`,
+      details: { matricolNumber: deleted.matricolNumber },
+    });
+  });
 
   await Promise.all(documents.map((doc) => deleteGeneratedDocumentFile(doc.filePath)));
 

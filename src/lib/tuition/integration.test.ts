@@ -32,6 +32,11 @@ describe.skipIf(!connectionString)("tuition PostgreSQL integration", () => {
     await pool.query('CREATE TABLE students (id serial PRIMARY KEY, full_name varchar(255) NOT NULL, graduated boolean NOT NULL DEFAULT false, created_at timestamp NOT NULL DEFAULT now())');
     const migration = await readFile("drizzle/0010_tuition.sql", "utf8");
     await pool.query(migration.replaceAll('"public".', `"${schema}".`));
+    // Actiunile de taxe scriu si in istoricul modificarilor (drizzle/0012).
+    await pool.query("CREATE TABLE admins (id integer PRIMARY KEY)");
+    await pool.query("INSERT INTO admins (id) VALUES (1)");
+    const auditMigration = await readFile("drizzle/0012_admin_audit_log.sql", "utf8");
+    await pool.query(auditMigration.replaceAll('"public".', `"${schema}".`));
     state.db = drizzle(pool);
   });
 

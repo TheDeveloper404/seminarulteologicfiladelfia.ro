@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { setAttendance } from "@/lib/attendance/actions";
 import { isValidSessionDate, todaySessionDate } from "@/lib/attendance/session-date";
+import type { AttendanceRate } from "@/lib/attendance/stats";
 import { cn } from "@/lib/utils";
 import { AttendanceFormStrip } from "./attendance-form-strip";
 
@@ -17,6 +18,7 @@ type AttendanceStudent = {
   // Ziua adăugării în portal (YYYY-MM-DD, fusul orar al seminarului).
   enrolledOn: string;
   recentAttendance: { sessionDate: string; present: boolean }[];
+  attendanceRate: AttendanceRate;
 };
 
 // `undefined` = nemarcat (nu există rând în DB) — diferit de „absent”, care e o alegere explicită.
@@ -122,9 +124,9 @@ export function AttendanceSheet({
 
   return (
     <div className="mt-6">
-      <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-muted/30 p-4">
+      <div className="flex flex-wrap items-end gap-4 rounded-lg border bg-muted/30 p-3">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="data-sesiune" className="text-base font-medium">
+          <label htmlFor="data-sesiune" className="text-sm font-medium">
             Data sesiunii
           </label>
           <div className="flex gap-2">
@@ -133,13 +135,13 @@ export function AttendanceSheet({
               value={pickedDate}
               disabled={dateLocked}
               onValueChange={goToDate}
-              className="h-11 rounded-lg border border-input bg-background px-3 text-base disabled:opacity-60"
+              className="h-9 rounded-lg border border-input bg-background px-3 text-sm disabled:opacity-60"
             />
             <button
               type="button"
               disabled={dateLocked || sessionDate === today}
               onClick={() => goToDate(today)}
-              className="h-11 rounded-lg border border-input bg-background px-4 text-base font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 rounded-lg border border-input bg-background px-4 text-sm font-medium hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
               Azi
             </button>
@@ -147,10 +149,10 @@ export function AttendanceSheet({
         </div>
 
         <div className="min-w-0 flex-1">
-          <p className="text-lg font-semibold first-letter:uppercase">
+          <p className="text-base font-semibold first-letter:uppercase">
             {formatLongDate(sessionDate)}
           </p>
-          <p className="mt-1 text-base text-muted-foreground" aria-live="polite">
+          <p className="mt-1 text-sm text-muted-foreground" aria-live="polite">
             {hasPendingWrites
               ? "Se salvează..."
               : `Prezenți ${counts.present} · Absenți ${counts.absent} · Nemarcați ${counts.unmarked} (din ${students.length})`}
@@ -159,7 +161,7 @@ export function AttendanceSheet({
       </div>
 
       {error ? (
-        <p role="alert" className="mt-3 text-base text-destructive">
+        <p role="alert" className="mt-3 text-sm text-destructive">
           {error}
         </p>
       ) : null}
@@ -173,13 +175,13 @@ export function AttendanceSheet({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Caută după nume..."
-          className="h-11 pl-10 text-base md:text-base"
+          className="h-9 pl-10 text-sm md:text-sm"
           aria-label="Caută student după nume"
         />
       </div>
 
       {filtered.length === 0 ? (
-        <p className="mt-6 text-base text-muted-foreground">
+        <p className="mt-6 text-sm text-muted-foreground">
           Niciun student nu corespunde căutării „{query}”.
         </p>
       ) : (
@@ -189,14 +191,15 @@ export function AttendanceSheet({
             isNavigating && "opacity-50"
           )}
         >
-          <table className="w-full text-base">
+          <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-4 font-medium whitespace-nowrap">Nr. crt.</th>
-                <th className="w-full p-4 font-medium">Student</th>
-                <th className="p-4 font-medium whitespace-nowrap">An studiu</th>
-                <th className="p-4 font-medium whitespace-nowrap">Prezență la această dată</th>
-                <th className="p-4 font-medium whitespace-nowrap">Istoric (ultimele 10)</th>
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">Nr.</th>
+                <th className="w-full px-3 py-2.5 font-medium">Student</th>
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">An</th>
+                <th className="px-3 py-2.5 font-medium">Prezență la această dată</th>
+                <th className="px-3 py-2.5 font-medium">Istoric (ultimele 10)</th>
+                <th className="px-3 py-2.5 font-medium">Prezență totală</th>
               </tr>
             </thead>
             <tbody>
@@ -205,18 +208,18 @@ export function AttendanceSheet({
                 const saving = savingIds.has(student.id);
                 return (
                   <tr key={student.id} className="border-t">
-                    <td className="p-4 text-right">{index + 1}</td>
-                    <td className="p-4">
+                    <td className="px-3 py-2.5 text-right">{index + 1}</td>
+                    <td className="px-3 py-2.5">
                       {student.fullName}
                       <span className="block text-sm text-muted-foreground">
                         Înscris în portal: {formatShortDate(student.enrolledOn)}
                         {sessionDate < student.enrolledOn ? " · înscris ulterior acestei date" : null}
                       </span>
                     </td>
-                    <td className="p-4 whitespace-nowrap text-muted-foreground">
+                    <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
                       {student.studyYear === 2 ? "Anul II" : "Anul I"}
                     </td>
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-3 py-2.5">
                       <div
                         role="group"
                         aria-label={`Prezență ${student.fullName}`}
@@ -228,7 +231,7 @@ export function AttendanceSheet({
                           disabled={saving}
                           onClick={() => saveMark(student, true)}
                           className={cn(
-                            "h-10 min-w-24 rounded-lg border px-4 text-base font-medium transition-colors disabled:cursor-wait",
+                            "h-9 min-w-24 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-wait",
                             mark === true
                               ? "border-emerald-600 bg-emerald-600 text-white"
                               : "border-input bg-background hover:bg-muted"
@@ -242,7 +245,7 @@ export function AttendanceSheet({
                           disabled={saving}
                           onClick={() => saveMark(student, false)}
                           className={cn(
-                            "h-10 min-w-24 rounded-lg border px-4 text-base font-medium transition-colors disabled:cursor-wait",
+                            "h-9 min-w-24 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-wait",
                             mark === false
                               ? "border-destructive bg-destructive text-white"
                               : "border-input bg-background hover:bg-muted"
@@ -252,8 +255,20 @@ export function AttendanceSheet({
                         </button>
                       </div>
                     </td>
-                    <td className="p-4 whitespace-nowrap">
+                    <td className="px-3 py-2.5 whitespace-nowrap">
                       <AttendanceFormStrip records={student.recentAttendance} />
+                    </td>
+                    <td className="px-3 py-2.5 tabular-nums">
+                      {student.attendanceRate.percent === null ? (
+                        "—"
+                      ) : (
+                        <>
+                          <span className="font-medium">{student.attendanceRate.percent}%</span>
+                          <span className="block text-sm whitespace-nowrap text-muted-foreground">
+                            {student.attendanceRate.present} din {student.attendanceRate.total}
+                          </span>
+                        </>
+                      )}
                     </td>
                   </tr>
                 );

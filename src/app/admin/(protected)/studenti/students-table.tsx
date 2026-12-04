@@ -71,7 +71,7 @@ export function StudentsTable({ students }: { students: StudentRow[] }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Caută după nume..."
-            className="h-11 pl-10 text-base md:text-base"
+            className="h-9 pl-10 text-sm md:text-sm"
             aria-label="Caută student după nume"
           />
         </div>
@@ -79,16 +79,16 @@ export function StudentsTable({ students }: { students: StudentRow[] }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="mt-6 text-base text-muted-foreground">
+        <p className="mt-6 text-sm text-muted-foreground">
           Niciun student nu corespunde căutării „{query}”.
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto rounded-lg border">
-          <table className="w-full text-base">
+          <table className="w-full text-sm">
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-4 font-medium whitespace-nowrap">ID</th>
-                <th className="p-4 font-medium whitespace-nowrap">
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">ID</th>
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">
                   <SortableHeader
                     label="Nr. mat."
                     field="matricolNumber"
@@ -97,7 +97,7 @@ export function StudentsTable({ students }: { students: StudentRow[] }) {
                     onSort={handleSort}
                   />
                 </th>
-                <th className="w-full p-4 font-medium">
+                <th className="w-full px-3 py-2.5 font-medium">
                   <SortableHeader
                     label="Nume"
                     field="fullName"
@@ -106,42 +106,42 @@ export function StudentsTable({ students }: { students: StudentRow[] }) {
                     onSort={handleSort}
                   />
                 </th>
-                <th className="p-4 font-medium whitespace-nowrap">Contact</th>
-                <th className="p-4 font-medium whitespace-nowrap">
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">Contact</th>
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">
                   <SortableHeader
-                    label="An înscriere"
+                    label="Înscris"
                     field="enrollmentYear"
                     activeField={sortField}
                     direction={sortDirection}
                     onSort={handleSort}
                   />
                 </th>
-                <th className="p-4 font-medium whitespace-nowrap">
+                <th className="px-3 py-2.5 font-medium whitespace-nowrap">
                   <SortableHeader
-                    label="An studiu"
+                    label="An"
                     field="studyYear"
                     activeField={sortField}
                     direction={sortDirection}
                     onSort={handleSort}
                   />
                 </th>
-                <th className="p-4" />
+                <th className="px-3 py-2.5" />
               </tr>
             </thead>
             <tbody>
               {filtered.map((student) => (
                 <tr key={student.id} className="border-t">
-                  <td className="p-4 font-mono whitespace-nowrap">{student.publicId}</td>
-                  <td className="p-4 whitespace-nowrap">{student.matricolNumber ?? "—"}</td>
-                  <td className="p-4">{student.fullName}</td>
-                  <td className="p-4 whitespace-nowrap text-muted-foreground">
+                  <td className="px-3 py-2.5 font-mono whitespace-nowrap">{student.publicId}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">{student.matricolNumber ?? "—"}</td>
+                  <td className="px-3 py-2.5">{student.fullName}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
                     {student.phone || student.email || "—"}
                   </td>
-                  <td className="p-4 whitespace-nowrap">{student.enrollmentYear}</td>
-                  <td className="p-4 whitespace-nowrap">
+                  <td className="px-3 py-2.5 whitespace-nowrap">{student.enrollmentYear}</td>
+                  <td className="px-3 py-2.5 whitespace-nowrap">
                     {student.studyYear === 2 ? "Anul II" : "Anul I"}
                   </td>
-                  <td className="p-4 text-right whitespace-nowrap">
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
                     <div className="flex justify-end gap-2">
                       <Button
                         variant="outline"

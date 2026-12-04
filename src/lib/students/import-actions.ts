@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { recordAdminChange } from "@/lib/audit/admin-audit";
 import { addNewStudentToTuition } from "@/lib/tuition/enroll";
 import { generateUniquePublicId } from "./generate-public-id";
 import { parseRegistryFile, type RowIssue } from "./import";
@@ -23,7 +24,7 @@ export async function importStudentsFromRegistry(
   _prevState: ImportState,
   formData: FormData
 ): Promise<ImportState> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const file = formData.get("file");
   const enrollmentYear = Number(formData.get("enrollmentYear"));
@@ -73,16 +74,25 @@ export async function importStudentsFromRegistry(
       // Studentul creat intră la taxe în aceeași tranzacție (src/lib/tuition/enroll.ts).
       const result = await withMatricolRetry(() =>
         db.transaction(async (tx) => {
-          const inserted = await tx.execute<{ id: number }>(sql`
+          const inserted = await tx.execute<{ id: number; matricol_number: number }>(sql`
             INSERT INTO students
               (public_id, matricol_number, full_name, phone, enrollment_year, study_year, birth_date, birth_locality, birth_county, address, home_church)
             SELECT ${publicId}, (SELECT COALESCE(MAX(matricol_number), 0) + 1 FROM students), ${row.fullName}, ${row.phone}, ${enrollmentYear}, 1, ${row.birthDate}, ${row.birthLocality}, ${row.birthCounty}, ${row.address}, ${row.homeChurch}
             WHERE NOT EXISTS (
               SELECT 1 FROM students WHERE lower(trim(full_name)) = lower(trim(${row.fullName}))
             )
-            RETURNING id
+            RETURNING id, matricol_number
           `);
-          if (inserted.rows.length > 0) await addNewStudentToTuition(tx, inserted.rows[0].id);
+          if (inserted.rows.length > 0) {
+            const { id, matricol_number: matricolNumber } = inserted.rows[0];
+            await addNewStudentToTuition(tx, id);
+            await recordAdminChange(tx, session, {
+              action: "student.import",
+              studentId: id,
+              summary: `Student adaugat prin import (nr. matricol ${matricolNumber}, inscris ${enrollmentYear})`,
+              details: { matricolNumber, enrollmentYear },
+            });
+          }
           return inserted;
         })
       );

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/app-shell/page-header";
 import { EmptyState } from "@/components/app-shell/empty-state";
 import { isValidSessionDate, todaySessionDate } from "@/lib/attendance/session-date";
+import { attendanceRate } from "@/lib/attendance/stats";
 import { cn } from "@/lib/utils";
 import { AttendanceSheet } from "./attendance-sheet";
 import { StudentsTable } from "./students-table";
@@ -34,7 +35,7 @@ function SectionTabs({ active }: { active: "lista" | "prezenta" }) {
           href={tab.href}
           aria-current={tab.key === active ? "page" : undefined}
           className={cn(
-            "-mb-px border-b-2 px-4 py-2.5 text-base font-medium transition-colors",
+            "-mb-px border-b-2 px-4 py-2.5 text-sm font-medium transition-colors",
             tab.key === active
               ? "border-primary text-foreground"
               : "border-transparent text-muted-foreground hover:text-foreground"
@@ -102,7 +103,11 @@ export default async function StudentsPage({
     number,
     { sessionDate: string; present: boolean }[]
   >();
+  const rateRecordsByStudentId = new Map<number, { present: boolean }[]>();
   for (const record of attendanceRecords) {
+    const all = rateRecordsByStudentId.get(record.studentId) ?? [];
+    all.push(record);
+    rateRecordsByStudentId.set(record.studentId, all);
     const existing = recentAttendanceByStudentId.get(record.studentId) ?? [];
     if (existing.length < RECENT_ATTENDANCE_COUNT) {
       existing.push({ sessionDate: record.sessionDate, present: record.present });
@@ -114,6 +119,7 @@ export default async function StudentsPage({
     ...student,
     enrolledOn: todaySessionDate(student.createdAt),
     recentAttendance: (recentAttendanceByStudentId.get(student.id) ?? []).slice().reverse(),
+    attendanceRate: attendanceRate(rateRecordsByStudentId.get(student.id) ?? []),
   }));
 
   const addStudentButton = (

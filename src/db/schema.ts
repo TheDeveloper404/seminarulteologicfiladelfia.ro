@@ -4,6 +4,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
@@ -181,3 +182,19 @@ export const rateLimitAttempts = pgTable("rate_limit_attempts", {
   count: integer("count").notNull().default(1),
   resetAt: timestamp("reset_at").notNull(),
 });
+
+// Istoric al modificarilor facute de admin (note, taxe, prezenta, studenti, materiale, documente,
+// galerie). Scris in aceeasi tranzactie cu modificarea. `studentId` fara FK: intrarea ramane si
+// dupa stergerea studentului. Numele studentului NU se copiaza aici (se afiseaza prin join), iar la
+// fisa studentului se pastreaza doar ce campuri s-au schimbat, nu valorile (date personale).
+export const adminAuditLog = pgTable("admin_audit_log", {
+  id: serial("id").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  adminId: integer("admin_id").references(() => admins.id, { onDelete: "set null" }),
+  action: varchar("action", { length: 64 }).notNull(),
+  studentId: integer("student_id"),
+  summary: text("summary").notNull(),
+  details: jsonb("details"),
+}, (table) => [
+  index("admin_audit_log_created_at_idx").on(table.createdAt.desc()),
+]);

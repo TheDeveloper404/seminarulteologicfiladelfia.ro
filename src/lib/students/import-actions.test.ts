@@ -29,6 +29,11 @@ vi.mock("@/lib/tuition/enroll", () => ({
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+const auditMock = vi.fn();
+vi.mock("@/lib/audit/admin-audit", () => ({
+  recordAdminChange: (_tx: unknown, session: unknown, entry: unknown) => auditMock(session, entry),
+}));
+
 const { importStudentsFromRegistry } = await import("./import-actions");
 
 function formDataWith(fileName: string, enrollmentYear = "2026") {
@@ -54,7 +59,8 @@ function row(rowNumber: number, fullName: string) {
 
 describe("importStudentsFromRegistry — row-level resilience (code review 2026-08-20)", () => {
   beforeEach(() => {
-    requireAdminMock.mockReset().mockResolvedValue({ id: "admin" });
+    requireAdminMock.mockReset().mockResolvedValue({ adminId: 1 });
+    auditMock.mockReset().mockResolvedValue(undefined);
     generatePublicIdMock.mockReset();
     parseRegistryFileMock.mockReset();
     executeMock.mockReset();
@@ -83,18 +89,56 @@ describe("importStudentsFromRegistry — row-level resilience (code review 2026-
   it("counts a row as created when the insert affects 1 row", async () => {
     parseRegistryFileMock.mockResolvedValue({ rows: [row(2, "Popescu Ion")], issues: [] });
     generatePublicIdMock.mockResolvedValue("AB12CD");
-    executeMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 7 }] });
+    executeMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 7, matricol_number: 720 }] });
 
     const result = await importStudentsFromRegistry(null, formDataWith("registru.xlsx"));
 
     expect(result).toEqual({ created: 1, skipped: [] });
   });
 
+  // Istoric: fiecare student importat apare cu nr. matricol, fara nume/date personale in log.
+  it("records each imported student in the history, without personal data", async () => {
+    parseRegistryFileMock.mockResolvedValue({ rows: [row(2, "Popescu Ion")], issues: [] });
+    generatePublicIdMock.mockResolvedValue("AB12CD");
+    executeMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 7, matricol_number: 720 }] });
+
+    await importStudentsFromRegistry(null, formDataWith("registru.xlsx"));
+
+    expect(auditMock).toHaveBeenCalledExactlyOnceWith({ adminId: 1 }, {
+      action: "student.import",
+      studentId: 7,
+      summary: "Student adaugat prin import (nr. matricol 720, inscris 2026)",
+      details: { matricolNumber: 720, enrollmentYear: 2026 },
+    });
+    expect(JSON.stringify(auditMock.mock.calls)).not.toContain("Popescu");
+  });
+
+  it("does not record a duplicate row that was not inserted", async () => {
+    parseRegistryFileMock.mockResolvedValue({ rows: [row(2, "Popescu Ion")], issues: [] });
+    generatePublicIdMock.mockResolvedValue("AB12CD");
+    executeMock.mockResolvedValue({ rowCount: 0, rows: [] });
+
+    await importStudentsFromRegistry(null, formDataWith("registru.xlsx"));
+
+    expect(auditMock).not.toHaveBeenCalled();
+  });
+
+  it("reports the row as not imported when its history entry cannot be written", async () => {
+    parseRegistryFileMock.mockResolvedValue({ rows: [row(2, "Popescu Ion")], issues: [] });
+    generatePublicIdMock.mockResolvedValue("AB12CD");
+    executeMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 7, matricol_number: 720 }] });
+    auditMock.mockRejectedValue(new Error("audit insert failed"));
+
+    const result = await importStudentsFromRegistry(null, formDataWith("registru.xlsx"));
+
+    expect(result).toMatchObject({ created: 0, skipped: [{ rowNumber: 2 }] });
+  });
+
   // "o data adaugat un student, egal in ce luna, el trebuie sa apara" la taxe (Liviu, 2026-11-21)
   it("adds the newly created student to tuition, inside the same transaction as the insert", async () => {
     parseRegistryFileMock.mockResolvedValue({ rows: [row(2, "Popescu Ion")], issues: [] });
     generatePublicIdMock.mockResolvedValue("AB12CD");
-    executeMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 7 }] });
+    executeMock.mockResolvedValue({ rowCount: 1, rows: [{ id: 7, matricol_number: 720 }] });
 
     await importStudentsFromRegistry(null, formDataWith("registru.xlsx"));
 
@@ -109,7 +153,7 @@ describe("importStudentsFromRegistry — row-level resilience (code review 2026-
     generatePublicIdMock.mockResolvedValue("AB12CD");
     executeMock
       .mockRejectedValueOnce(new Error("connection reset"))
-      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 8 }] });
+      .mockResolvedValueOnce({ rowCount: 1, rows: [{ id: 8, matricol_number: 721 }] });
 
     const result = await importStudentsFromRegistry(null, formDataWith("registru.xlsx"));
 

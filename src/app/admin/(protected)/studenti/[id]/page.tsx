@@ -1,9 +1,10 @@
 import { requireAdmin } from "@/lib/auth/require-admin";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { count, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { students } from "@/db/schema";
+import { attendance, students } from "@/db/schema";
+import { attendanceRateFromCounts, formatAttendanceRate } from "@/lib/attendance/stats";
 import { StudentForm } from "../student-form";
 import { DeleteStudentButton } from "../delete-student-button";
 import { PageHeader } from "@/components/app-shell/page-header";
@@ -37,14 +38,24 @@ export default async function EditStudentPage({
     notFound();
   }
 
+  const [counts] = await db
+    .select({
+      total: count(),
+      present: sql<number>`count(*) filter (where ${attendance.present})`.mapWith(Number),
+    })
+    .from(attendance)
+    .where(eq(attendance.studentId, student.id));
+  const rate = attendanceRateFromCounts(counts.present, counts.total);
+
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader
         title="Editează student"
+        description={`Prezență totală: ${formatAttendanceRate(rate)}${rate.total > 0 ? " sesiuni marcate" : ""}`}
         action={<DeleteStudentButton studentId={student.id} studentName={student.fullName} />}
       />
       <Card className="mt-4">
-        <CardContent className="py-4">
+        <CardContent className="py-3">
           <StudentForm mode="edit" student={student} />
         </CardContent>
       </Card>

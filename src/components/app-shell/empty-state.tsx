@@ -22,10 +22,10 @@ export function EmptyState({
           <Icon className="size-7 text-muted-foreground" aria-hidden="true" />
         </div>
         <div className="space-y-1.5">
-          <p className="font-heading text-lg font-medium text-foreground">
+          <p className="font-heading text-base font-medium text-foreground">
             {title}
           </p>
-          <p className="text-base text-muted-foreground">{description}</p>
+          <p className="text-sm text-muted-foreground">{description}</p>
         </div>
         {action ? <div className="mt-2">{action}</div> : null}
       </CardContent>

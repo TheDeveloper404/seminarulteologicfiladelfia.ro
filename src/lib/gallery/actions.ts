@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { galleryAlbums, galleryPhotos } from "@/db/schema";
 import { requireAdmin } from "@/lib/auth/require-admin";
+import { recordAdminChange } from "@/lib/audit/admin-audit";
 import { deleteGalleryPhoto, isAllowedImageExtension, saveGalleryPhoto } from "./storage";
 import { slugify } from "./slugify";
 
@@ -18,7 +19,7 @@ export async function createAlbum(
   _prevState: AlbumFormState,
   formData: FormData
 ): Promise<AlbumFormState> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const title = String(formData.get("title") ?? "").trim();
   const year = Number(formData.get("year"));
@@ -44,7 +45,15 @@ export async function createAlbum(
     slug = `${baseSlug}-${attempt}`;
   }
 
-  await db.insert(galleryAlbums).values({ title, year, slug });
+  await db.transaction(async (tx) => {
+    const [created] = await tx.insert(galleryAlbums).values({ title, year, slug })
+      .returning({ id: galleryAlbums.id });
+    await recordAdminChange(tx, session, {
+      action: "gallery.album_create",
+      summary: `Album creat: „${title}" (${year})`,
+      details: { albumId: created.id, title, year },
+    });
+  });
 
   revalidatePath("/admin/galerie");
   revalidatePath("/arhiva");
@@ -52,23 +61,40 @@ export async function createAlbum(
 }
 
 export async function deleteAlbum(albumId: number): Promise<void> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
-  const photos = await db
-    .select()
-    .from(galleryPhotos)
-    .where(eq(galleryPhotos.albumId, albumId));
-  const [album] = await db
-    .select()
-    .from(galleryAlbums)
-    .where(eq(galleryAlbums.id, albumId))
-    .limit(1);
+  // Albumul se blocheaza (FOR UPDATE) inainte de a citi pozele: o incarcare concurenta in acelasi album
+  // asteapta, deci lista de poze (fisierele de sters + numarul din istoric) e exact ce sterge cascada.
+  const result = await db.transaction(async (tx) => {
+    const [album] = await tx
+      .select()
+      .from(galleryAlbums)
+      .where(eq(galleryAlbums.id, albumId))
+      .limit(1)
+      .for("update");
+    if (!album) return null;
+    const photos = await tx
+      .select({ fileName: galleryPhotos.fileName })
+      .from(galleryPhotos)
+      .where(eq(galleryPhotos.albumId, albumId));
 
-  if (album) {
-    await Promise.all(photos.map((p) => deleteGalleryPhoto(album.year, p.fileName)));
+    await tx.delete(galleryAlbums).where(eq(galleryAlbums.id, albumId));
+    await recordAdminChange(tx, session, {
+      action: "gallery.album_delete",
+      summary: `Album sters: „${album.title}" (${album.year}), cu ${photos.length} poze`,
+      details: { albumId, title: album.title, year: album.year, photoCount: photos.length },
+    });
+    return { album, photos };
+  });
+
+  // Fisierele se sterg doar dupa ce randurile au disparut din DB: daca tranzactia pica, albumul
+  // public ramane intreg, nu cu poze lipsa.
+  if (result) {
+    // Albumul e deja sters din DB: un fisier care nu se poate sterge nu transforma stergerea in eroare.
+    await Promise.all(
+      result.photos.map((p) => deleteGalleryPhoto(result.album.year, p.fileName).catch(() => undefined))
+    );
   }
-
-  await db.delete(galleryAlbums).where(eq(galleryAlbums.id, albumId));
 
   revalidatePath("/admin/galerie");
   revalidatePath("/arhiva");
@@ -80,7 +106,7 @@ export async function uploadGalleryPhoto(
   _prevState: PhotoUploadState,
   formData: FormData
 ): Promise<PhotoUploadState> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const [album] = await db
     .select()
@@ -104,9 +130,24 @@ export async function uploadGalleryPhoto(
     }
   }
 
-  for (const file of files) {
-    const fileName = await saveGalleryPhoto(album.year, file);
-    await db.insert(galleryPhotos).values({ albumId, fileName });
+  // Tot lotul intr-o singura tranzactie, cu o singura intrare in istoric („N poze adaugate"); daca
+  // ceva pica, fisierele scrise deja se sterg, ca sa nu ramana pe disc fara rand in DB.
+  const fileNames: string[] = [];
+  try {
+    for (const file of files) {
+      fileNames.push(await saveGalleryPhoto(album.year, file));
+    }
+    await db.transaction(async (tx) => {
+      await tx.insert(galleryPhotos).values(fileNames.map((fileName) => ({ albumId, fileName })));
+      await recordAdminChange(tx, session, {
+        action: "gallery.photo_upload",
+        summary: `${fileNames.length === 1 ? "1 poza adaugata" : `${fileNames.length} poze adaugate`} in albumul „${album.title}" (${album.year})`,
+        details: { albumId, fileNames },
+      });
+    });
+  } catch (error) {
+    await Promise.all(fileNames.map((fileName) => deleteGalleryPhoto(album.year, fileName).catch(() => undefined)));
+    throw error;
   }
 
   revalidatePath(`/admin/galerie/${albumId}`);
@@ -115,7 +156,7 @@ export async function uploadGalleryPhoto(
 }
 
 export async function deletePhoto(photoId: number): Promise<void> {
-  await requireAdmin();
+  const session = await requireAdmin();
 
   const [photo] = await db
     .select()
@@ -130,9 +171,22 @@ export async function deletePhoto(photoId: number): Promise<void> {
     .where(eq(galleryAlbums.id, photo.albumId))
     .limit(1);
 
-  await db.delete(galleryPhotos).where(eq(galleryPhotos.id, photoId));
+  const deleted = await db.transaction(async (tx) => {
+    // Doua stergeri concurente: doar cea care chiar sterge randul scrie in istoric.
+    const rows = await tx.delete(galleryPhotos).where(eq(galleryPhotos.id, photoId))
+      .returning({ id: galleryPhotos.id });
+    if (rows.length === 0) return false;
+    await recordAdminChange(tx, session, {
+      action: "gallery.photo_delete",
+      summary: album
+        ? `Poza stearsa din albumul „${album.title}" (${album.year})`
+        : "Poza stearsa",
+      details: { albumId: photo.albumId, fileName: photo.fileName },
+    });
+    return true;
+  });
 
-  if (album) {
+  if (album && deleted) {
     await deleteGalleryPhoto(album.year, photo.fileName);
     revalidatePath(`/admin/galerie/${album.id}`);
     revalidatePath(`/arhiva/${album.slug}`);

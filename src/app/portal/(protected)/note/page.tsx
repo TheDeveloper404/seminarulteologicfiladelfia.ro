@@ -60,20 +60,20 @@ export default async function StudentGradesPage() {
           </div>
 
           <div className="overflow-x-auto rounded-lg border bg-card">
-            <table className="w-full text-base">
+            <table className="w-full text-sm">
               <thead className="bg-muted/50 text-left">
                 <tr>
-                  <th className="w-full p-4 font-medium">Disciplină</th>
-                  <th className="p-4 font-medium whitespace-nowrap">Notă</th>
-                  <th className="p-4 font-medium whitespace-nowrap">Data</th>
+                  <th className="w-full px-4 py-2.5 font-medium">Disciplină</th>
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">Notă</th>
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">Data</th>
                 </tr>
               </thead>
               <tbody>
                 {records.map((record) => (
                   <tr key={record.id} className="border-t">
-                    <td className="p-4">{record.subject}</td>
-                    <td className="p-4 font-medium whitespace-nowrap">{record.grade}</td>
-                    <td className="p-4 whitespace-nowrap text-muted-foreground">
+                    <td className="px-4 py-2.5">{record.subject}</td>
+                    <td className="px-4 py-2.5 font-medium whitespace-nowrap">{record.grade}</td>
+                    <td className="px-4 py-2.5 whitespace-nowrap text-muted-foreground">
                       {new Date(record.gradedAt).toLocaleDateString("ro-RO")}
                     </td>
                   </tr>

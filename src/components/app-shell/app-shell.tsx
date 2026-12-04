@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { GraduationCap, LogOut } from "lucide-react";
+import { cookies } from "next/headers";
+import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AppShellSidebarNav, AppShellTopNav, type NavItem } from "./app-shell-nav";
+import { AppShellTopNav, type NavItem } from "./app-shell-nav";
+import { AppShellSidebar } from "./app-shell-sidebar";
+import { SIDEBAR_COOKIE } from "./sidebar-cookie";
 
-export function AppShell({
+export async function AppShell({
   brand,
   brandHref,
   navItems,
@@ -16,30 +19,18 @@ export function AppShell({
   logoutAction: () => Promise<void>;
   children: React.ReactNode;
 }) {
+  // Starea meniului (restrans/extins) vine din cookie, ca pagina sa fie randata direct corect.
+  const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
+
   return (
     <div className="flex min-h-svh bg-muted/30">
-      <aside className="sticky top-0 hidden h-svh w-72 shrink-0 flex-col border-r bg-card md:flex">
-        <Link
-          href={brandHref}
-          className="flex items-center gap-2 px-5 py-6 font-heading text-base font-semibold"
-        >
-          <GraduationCap className="size-6 text-primary" aria-hidden="true" />
-          {brand}
-        </Link>
-        <div className="flex-1 overflow-y-auto px-3">
-          <AppShellSidebarNav items={navItems} rootHref={brandHref} />
-        </div>
-        <form action={logoutAction} className="border-t p-3">
-          <Button
-            type="submit"
-            variant="ghost"
-            className="w-full justify-start gap-2 text-base"
-          >
-            <LogOut className="size-5" aria-hidden="true" />
-            Delogare
-          </Button>
-        </form>
-      </aside>
+      <AppShellSidebar
+        brand={brand}
+        brandHref={brandHref}
+        navItems={navItems}
+        logoutAction={logoutAction}
+        initialCollapsed={sidebarCollapsed}
+      />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-card px-4 py-3 md:hidden">
@@ -60,7 +51,7 @@ export function AppShell({
           <AppShellTopNav items={navItems} rootHref={brandHref} />
         </div>
 
-        <main className="mx-auto w-full max-w-[1600px] flex-1 min-w-0 px-4 py-10 text-base sm:px-8">
+        <main className="mx-auto w-full max-w-[1600px] flex-1 min-w-0 px-4 py-6 text-sm sm:px-8">
           {children}
         </main>
       </div>

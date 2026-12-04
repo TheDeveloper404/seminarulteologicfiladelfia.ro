@@ -24,42 +24,42 @@ export default async function TuitionPage({ searchParams }: {
       <PageHeader title="Taxe de școlarizare" description="Evidență lunară — 60 lei/student. Adaugă doar lunile pentru care se percepe taxa." />
       <form action="/admin/taxe" method="get" className="mt-6 flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="tuition-month" className="text-base font-medium">Luna și anul</label>
+          <label htmlFor="tuition-month" className="text-sm font-medium">Luna și anul</label>
           <DatePicker id="tuition-month" mode="month" name="luna" defaultValue={month} key={month}
             min="1000-01" max="9999-12" required
-            className="h-11 rounded-lg border border-input bg-background px-3 text-base" />
+            className="h-9 rounded-lg border border-input bg-background px-3 text-sm" />
         </div>
         <Button type="submit" variant="outline">Afișează</Button>
       </form>
-      {!valid && <p role="alert" className="mt-3 text-base text-destructive">Lună invalidă. Este afișată luna curentă.</p>}
+      {!valid && <p role="alert" className="mt-3 text-sm text-destructive">Lună invalidă. Este afișată luna curentă.</p>}
       {!selectedMonth ? <TuitionMonthForm key={month} month={month} /> : rows.length === 0 ? (
-        <p className="mt-6 text-base text-muted-foreground">Luna este adăugată, fără studenți înregistrați la momentul creării.</p>
+        <p className="mt-6 text-sm text-muted-foreground">Luna este adăugată, fără studenți înregistrați la momentul creării.</p>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-lg border">
-          <table className="w-full text-base">
+          <table className="w-full text-sm">
             <caption className="sr-only">Taxe pentru {month}</caption>
             <thead className="bg-muted/50 text-left">
               <tr>
-                <th className="p-4 font-medium whitespace-nowrap">Nr. crt.</th>
-                <th className="w-full p-4 font-medium">Student</th>
-                <th className="p-4 text-right font-medium">Taxă</th>
-                <th className="p-4 font-medium">Status</th>
-                <th className="p-4 font-medium">Acțiune</th>
+                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Nr. crt.</th>
+                <th className="w-full px-4 py-2.5 font-medium">Student</th>
+                <th className="px-4 py-2.5 text-right font-medium">Taxă</th>
+                <th className="px-4 py-2.5 font-medium">Status</th>
+                <th className="px-4 py-2.5 font-medium">Acțiune</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((row, index) => (
                 <tr key={row.id} className="border-t">
-                  <td className="p-4 text-right">{index + 1}</td>
-                  <td className="p-4">
+                  <td className="px-4 py-2.5 text-right">{index + 1}</td>
+                  <td className="px-4 py-2.5">
                     {row.fullName}
                     <span className="block text-sm text-muted-foreground">
                       Înscris în portal: {row.createdAt.toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" })}
                     </span>
                   </td>
-                  <td className="p-4 text-right whitespace-nowrap">{selectedMonth.amount} lei</td>
-                  <td className="p-4"><Badge variant={row.paid ? "default" : "secondary"}>{row.paid ? "Plătit" : "Neplătit"}</Badge></td>
-                  <td className="p-4 whitespace-nowrap">
+                  <td className="px-4 py-2.5 text-right whitespace-nowrap">{selectedMonth.amount} lei</td>
+                  <td className="px-4 py-2.5"><Badge variant={row.paid ? "default" : "secondary"}>{row.paid ? "Plătit" : "Neplătit"}</Badge></td>
+                  <td className="px-4 py-2.5 whitespace-nowrap">
                     <TuitionPaymentForm key={`${row.id}-${row.paid}`} feeId={row.id} paid={row.paid} />
                   </td>
                 </tr>

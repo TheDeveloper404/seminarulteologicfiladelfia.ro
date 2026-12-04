@@ -32,8 +32,9 @@ export default async function CourseMaterialsPage() {
         description="Materialele încărcate rămân ascunse studenților până le publici tu, cu butonul „Publică”."
       />
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[360px_1fr]">
-        <Card className="h-full">
+      {/* O singura coloana: formularul de adaugare sus, pe toata latimea, listele dedesubt. */}
+      <div className="mt-6 flex flex-col gap-8">
+        <Card>
           <CardHeader>
             <CardTitle>Adaugă material</CardTitle>
           </CardHeader>
@@ -46,17 +47,17 @@ export default async function CourseMaterialsPage() {
           <EmptyState
             icon={FileText}
             title="Niciun material încărcat încă"
-            description="Alege un fișier din stânga ca să-l adaugi."
-            className="mt-0 h-full"
+            description="Alege un fișier de mai sus ca să-l adaugi."
+            className="mt-0"
           />
         ) : (
           <div className="flex flex-col gap-8">
             <section>
-              <h2 className="text-lg font-medium">
+              <h2 className="text-base font-medium">
                 Pregătite — nevizibile studenților{" "}
                 <span className="text-muted-foreground">({drafts.length})</span>
               </h2>
-              <p className="mt-1 text-base text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Le încarci din timp; studenții nu le văd până apeși „Publică”.
               </p>
               {drafts.length === 0 ? (
@@ -74,11 +75,11 @@ export default async function CourseMaterialsPage() {
             </section>
 
             <section>
-              <h2 className="text-lg font-medium">
+              <h2 className="text-base font-medium">
                 Vizibile studenților{" "}
                 <span className="text-muted-foreground">({published.length})</span>
               </h2>
-              <p className="mt-1 text-base text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 Apar în portalul studenților, gata de descărcat. „Ascunde” le retrage imediat.
               </p>
               {published.length === 0 ? (

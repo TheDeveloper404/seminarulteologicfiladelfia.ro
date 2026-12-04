@@ -14,8 +14,8 @@ import type { students } from "@/db/schema";
 
 type Student = typeof students.$inferSelect;
 
-const inputClassName = "h-11 md:text-base";
-const labelClassName = "text-base";
+const inputClassName = "h-9 md:text-sm";
+const labelClassName = "text-sm";
 
 function Field({
   htmlFor,
@@ -60,20 +60,20 @@ export function StudentForm({
   return (
     <form action={formAction} className="flex flex-col gap-6">
       <div>
-        <h2 className="mb-2 font-heading text-lg font-semibold text-foreground">
+        <h2 className="mb-2 font-heading text-base font-semibold text-foreground">
           Date generale
         </h2>
         <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
           {mode === "edit" && (
             <Field htmlFor="publicId" label="ID student">
-              <p id="publicId" className="font-mono text-base leading-11">
+              <p id="publicId" className="font-mono text-sm leading-11">
                 {student.publicId}
               </p>
             </Field>
           )}
           {mode === "create" ? (
             <Field htmlFor="matricolNumber" label="Nr. matricol">
-              <p id="matricolNumber" className="text-base leading-11 font-medium">
+              <p id="matricolNumber" className="text-sm leading-11 font-medium">
                 {nextMatricol}{" "}
                 <span className="font-normal text-muted-foreground">(atribuit automat)</span>
               </p>
@@ -131,8 +131,8 @@ export function StudentForm({
           </Field>
           <div className="flex flex-col gap-1">
             <Label className={labelClassName}>An de studiu</Label>
-            <div className="flex h-11 items-center gap-4">
-              <label className="flex items-center gap-2 text-base">
+            <div className="flex h-9 items-center gap-4">
+              <label className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="studyYear"
@@ -142,7 +142,7 @@ export function StudentForm({
                 />
                 Anul I
               </label>
-              <label className="flex items-center gap-2 text-base">
+              <label className="flex items-center gap-2 text-sm">
                 <input
                   type="radio"
                   name="studyYear"
@@ -158,8 +158,8 @@ export function StudentForm({
             <>
               <div className="flex flex-col gap-1">
                 <Label className={labelClassName}>Absolvent</Label>
-                <div className="flex h-11 items-center">
-                  <label className="flex items-center gap-2 text-base">
+                <div className="flex h-9 items-center">
+                  <label className="flex items-center gap-2 text-sm">
                     <input
                       type="checkbox"
                       name="graduated"
@@ -189,7 +189,7 @@ export function StudentForm({
 
       {mode === "edit" && (
         <div>
-          <h2 className="mb-2 font-heading text-lg font-semibold text-foreground">
+          <h2 className="mb-2 font-heading text-base font-semibold text-foreground">
             Date pentru diplomă/certificat (opțional)
           </h2>
           <div className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -262,7 +262,7 @@ export function StudentForm({
       )}
 
       {state?.error && (
-        <p className="text-base text-destructive" role="alert">
+        <p className="text-sm text-destructive" role="alert">
           {state.error}
         </p>
       )}

@@ -47,11 +47,11 @@ export default async function StudentMaterialsPage() {
                   </p>
                 </div>
                 {material.description ? (
-                  <p className="text-base text-muted-foreground">{material.description}</p>
+                  <p className="text-sm text-muted-foreground">{material.description}</p>
                 ) : null}
                 <a
                   href={`/api/materiale/${material.id}`}
-                  className="mt-auto inline-flex items-center gap-2 text-base text-primary underline"
+                  className="mt-auto inline-flex items-center gap-2 text-sm text-primary underline"
                 >
                   <Download className="size-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 truncate">{material.originalFileName}</span>

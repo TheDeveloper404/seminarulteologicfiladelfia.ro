@@ -153,7 +153,7 @@ export default async function AdminDashboardPage() {
                   <p className="text-4xl font-semibold text-foreground">
                     {stat.value}
                   </p>
-                  <p className="text-base text-muted-foreground">{stat.label}</p>
+                  <p className="text-sm text-muted-foreground">{stat.label}</p>
                 </div>
               </CardContent>
             </Card>
@@ -172,7 +172,7 @@ export default async function AdminDashboardPage() {
               { label: "Anul II", count: yearTwoCount, barColor: "bg-chart-2" },
             ].map((row) => (
               <div key={row.label} className="flex items-center gap-4">
-                <span className="w-16 shrink-0 text-base font-medium text-muted-foreground">
+                <span className="w-16 shrink-0 text-sm font-medium text-muted-foreground">
                   {row.label}
                 </span>
                 <div className="h-8 flex-1 overflow-hidden rounded-md bg-muted">
@@ -182,7 +182,7 @@ export default async function AdminDashboardPage() {
                     title={`${row.label}: ${row.count}`}
                   />
                 </div>
-                <span className="w-8 shrink-0 text-right text-base font-semibold text-foreground">
+                <span className="w-8 shrink-0 text-right text-sm font-semibold text-foreground">
                   {row.count}
                 </span>
               </div>
@@ -245,7 +245,7 @@ export default async function AdminDashboardPage() {
               <Button
                 key={action.label}
                 variant="outline"
-                className="justify-start gap-2 text-base"
+                className="justify-start gap-2 text-sm"
                 render={<Link href={action.href} />}
                 nativeButton={false}
               >
