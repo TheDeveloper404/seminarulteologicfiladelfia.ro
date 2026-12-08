@@ -41,6 +41,10 @@ const nextConfig: NextConfig = {
   // Fără `X-Powered-By: Next.js` — nu ajută pe nimeni în afară de un atacator care caută
   // ținte după stack (information disclosure, categoria 05 din Audit_checklist).
   poweredByHeader: false,
+  // exceljs încărcat de Node la runtime, nu bundle-uit: override-urile din package.json îi dau
+  // unzipper 0.12 (are un require opțional '@aws-sdk/client-s3' pe care Turbopack nu-l rezolvă)
+  // și archiver 8 (ESM). Ambele sunt folosite doar de API-ul de streaming, pe care nu-l apelăm.
+  serverExternalPackages: ["exceljs"],
   experimental: {
     serverActions: {
       // Implicit 1MB — prea mic pentru materiale de curs (PDF/documente).

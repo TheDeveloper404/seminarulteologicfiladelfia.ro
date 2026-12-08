@@ -47,6 +47,13 @@
     },
     "@ts-morph/common": {
       "minimatch": "^11.0.1"
+    },
+    "exceljs": {
+      "archiver": {
+        ".": "^8.0.0",
+        "readdir-glob": "^4.0.0"
+      },
+      "unzipper": "^0.12.5"
     }
   },
   "devDependencies": {
