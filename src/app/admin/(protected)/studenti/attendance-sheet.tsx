@@ -148,7 +148,7 @@ export function AttendanceSheet({
           </div>
         </div>
 
-        <div className="min-w-0 flex-1">
+        <div className="min-w-60 flex-1">
           <p className="text-base font-semibold first-letter:uppercase">
             {formatLongDate(sessionDate)}
           </p>
