@@ -32,6 +32,9 @@ jobs:
       # nu "npm ci": e strict la potrivirea exactă cu versiunea de npm care a generat
       # lockfile-ul (poate diferi de npm-ul mașinii de dev) — a picat CI-ul din cauza asta.
       - run: npm install
+      # Ce ajunge pe server (dependente de productie): oprim la high; uneltele de dev: doar la critical.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm audit --audit-level=critical
 
       - run: npm run lint
 

@@ -2,7 +2,7 @@
 
 Site instituțional public + portal admin/student pentru Seminarul Teologic Filadelfia din
 Petroșani (parte din Biserica Filadelfia Petroșani). Next.js 16 (App Router), TypeScript strict,
-Postgres. Rulează pe VPS propriu (Hostinger), nu pe Vercel.
+Postgres. Rulează pe VPS propriu (OVHcloud), nu pe Vercel.
 
 ## Stack
 
