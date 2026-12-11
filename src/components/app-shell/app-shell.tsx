@@ -2,9 +2,10 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { GraduationCap } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { AppShellTopNav, type NavItem } from "./app-shell-nav";
+import { AppShellBottomNav, type NavItem } from "./app-shell-nav";
 import { AppShellSidebar } from "./app-shell-sidebar";
 import { SIDEBAR_COOKIE } from "./sidebar-cookie";
+import { splitBottomNav } from "./bottom-nav-split";
 
 export async function AppShell({
   brand,
@@ -21,6 +22,8 @@ export async function AppShell({
 }) {
   // Starea meniului (restrans/extins) vine din cookie, ca pagina sa fie randata direct corect.
   const sidebarCollapsed = (await cookies()).get(SIDEBAR_COOKIE)?.value === "collapsed";
+  // Pe telefon, Delogare sta in panoul „Mai mult" cand acesta exista; altfel ramane in header.
+  const logoutInMoreSheet = splitBottomNav(navItems).overflow.length > 0;
 
   return (
     <div className="flex min-h-svh bg-muted/30">
@@ -41,19 +44,21 @@ export async function AppShell({
             <GraduationCap className="size-5 text-primary" aria-hidden="true" />
             {brand}
           </Link>
-          <form action={logoutAction}>
-            <Button type="submit" variant="outline" size="sm">
-              Delogare
-            </Button>
-          </form>
+          {!logoutInMoreSheet && (
+            <form action={logoutAction}>
+              <Button type="submit" variant="outline" size="sm">
+                Delogare
+              </Button>
+            </form>
+          )}
         </header>
-        <div className="border-b bg-card px-4 py-2 md:hidden">
-          <AppShellTopNav items={navItems} rootHref={brandHref} />
-        </div>
 
-        <main className="mx-auto w-full max-w-[1600px] flex-1 min-w-0 px-4 py-6 text-sm sm:px-8">
+        {/* pb-24 pe telefon: loc pentru bara de navigare fixa de jos. */}
+        <main className="mx-auto w-full max-w-[1600px] flex-1 min-w-0 px-4 pt-6 pb-24 text-sm sm:px-8 md:pb-6">
           {children}
         </main>
+
+        <AppShellBottomNav items={navItems} rootHref={brandHref} logoutAction={logoutAction} />
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { todaySessionDate } from "@/lib/attendance/session-date";
 import { getAdminTuition } from "@/lib/tuition/queries";
-import { TuitionMonthForm, TuitionPaymentForm } from "./tuition-forms";
+import { TuitionMonthForm, TuitionPaymentForm, TuitionPaymentToggle } from "./tuition-forms";
 
 export const metadata: Metadata = { title: "Taxe de școlarizare", robots: { index: false, follow: false } };
 
@@ -35,38 +35,54 @@ export default async function TuitionPage({ searchParams }: {
       {!selectedMonth ? <TuitionMonthForm key={month} month={month} /> : rows.length === 0 ? (
         <p className="mt-6 text-sm text-muted-foreground">Luna este adăugată, fără studenți înregistrați la momentul creării.</p>
       ) : (
-        <div className="mt-6 overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Taxe pentru {month}</caption>
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th className="px-4 py-2.5 font-medium whitespace-nowrap">Nr. crt.</th>
-                <th className="w-full px-4 py-2.5 font-medium">Student</th>
-                <th className="px-4 py-2.5 text-right font-medium">Taxă</th>
-                <th className="px-4 py-2.5 font-medium">Status</th>
-                <th className="px-4 py-2.5 font-medium">Acțiune</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, index) => (
-                <tr key={row.id} className="border-t">
-                  <td className="px-4 py-2.5 text-right">{index + 1}</td>
-                  <td className="px-4 py-2.5">
-                    {row.fullName}
-                    <span className="block text-sm text-muted-foreground">
-                      Înscris în portal: {row.createdAt.toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" })}
-                    </span>
-                  </td>
-                  <td className="px-4 py-2.5 text-right whitespace-nowrap">{selectedMonth.amount} lei</td>
-                  <td className="px-4 py-2.5"><Badge variant={row.paid ? "default" : "secondary"}>{row.paid ? "Plătit" : "Neplătit"}</Badge></td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
-                    <TuitionPaymentForm key={`${row.id}-${row.paid}`} feeId={row.id} paid={row.paid} />
-                  </td>
+        <>
+          {/* Telefon: lista compacta, statusul e butonul (tabelul ar cere scroll lateral). */}
+          <ul className="mt-6 divide-y rounded-lg border bg-card sm:hidden">
+            {rows.map((row) => (
+              <li key={row.id} className="flex items-center gap-3 py-2.5 pr-2.5 pl-3">
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{row.fullName}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {selectedMonth.amount} lei · înscris {row.createdAt.toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" })}
+                  </p>
+                </div>
+                <TuitionPaymentToggle key={`${row.id}-${row.paid}`} feeId={row.id} paid={row.paid} />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-6 hidden overflow-x-auto rounded-lg border sm:block">
+            <table className="w-full text-sm">
+              <caption className="sr-only">Taxe pentru {month}</caption>
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  <th className="px-4 py-2.5 font-medium whitespace-nowrap">Nr. crt.</th>
+                  <th className="w-full px-4 py-2.5 font-medium">Student</th>
+                  <th className="px-4 py-2.5 text-right font-medium">Taxă</th>
+                  <th className="px-4 py-2.5 font-medium">Status</th>
+                  <th className="px-4 py-2.5 font-medium">Acțiune</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {rows.map((row, index) => (
+                  <tr key={row.id} className="border-t">
+                    <td className="px-4 py-2.5 text-right">{index + 1}</td>
+                    <td className="px-4 py-2.5">
+                      {row.fullName}
+                      <span className="block text-sm text-muted-foreground">
+                        Înscris în portal: {row.createdAt.toLocaleDateString("ro-RO", { timeZone: "Europe/Bucharest" })}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right whitespace-nowrap">{selectedMonth.amount} lei</td>
+                    <td className="px-4 py-2.5"><Badge variant={row.paid ? "default" : "secondary"}>{row.paid ? "Plătit" : "Neplătit"}</Badge></td>
+                    <td className="px-4 py-2.5 whitespace-nowrap">
+                      <TuitionPaymentForm key={`${row.id}-${row.paid}`} feeId={row.id} paid={row.paid} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

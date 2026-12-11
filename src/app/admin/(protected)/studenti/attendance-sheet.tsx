@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { Check, Search, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { DatePicker } from "@/components/ui/date-picker";
 import { setAttendance } from "@/lib/attendance/actions";
@@ -185,97 +185,163 @@ export function AttendanceSheet({
           Niciun student nu corespunde căutării „{query}”.
         </p>
       ) : (
-        <div
-          className={cn(
-            "mt-4 overflow-x-auto rounded-lg border transition-opacity",
-            isNavigating && "opacity-50"
-          )}
-        >
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">Nr.</th>
-                <th className="w-full px-3 py-2.5 font-medium">Student</th>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">An</th>
-                <th className="px-3 py-2.5 font-medium">Prezență la această dată</th>
-                <th className="px-3 py-2.5 font-medium">Istoric (ultimele 10)</th>
-                <th className="px-3 py-2.5 font-medium">Prezență totală</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((student, index) => {
-                const mark = marks[student.id];
-                const saving = savingIds.has(student.id);
-                return (
-                  <tr key={student.id} className="border-t">
-                    <td className="px-3 py-2.5 text-right">{index + 1}</td>
-                    <td className="px-3 py-2.5">
-                      {student.fullName}
-                      <span className="block text-sm text-muted-foreground">
-                        Înscris în portal: {formatShortDate(student.enrolledOn)}
-                        {sessionDate < student.enrolledOn ? " · înscris ulterior acestei date" : null}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
-                      {student.studyYear === 2 ? "Anul II" : "Anul I"}
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <div
-                        role="group"
-                        aria-label={`Prezență ${student.fullName}`}
-                        className="flex gap-2"
-                      >
-                        <button
-                          type="button"
-                          aria-pressed={mark === true}
-                          disabled={saving}
-                          onClick={() => saveMark(student, true)}
-                          className={cn(
-                            "h-9 min-w-24 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-wait",
-                            mark === true
-                              ? "border-emerald-600 bg-emerald-600 text-white"
-                              : "border-input bg-background hover:bg-muted"
-                          )}
-                        >
-                          Prezent
-                        </button>
-                        <button
-                          type="button"
-                          aria-pressed={mark === false}
-                          disabled={saving}
-                          onClick={() => saveMark(student, false)}
-                          className={cn(
-                            "h-9 min-w-24 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-wait",
-                            mark === false
-                              ? "border-destructive bg-destructive text-white"
-                              : "border-input bg-background hover:bg-muted"
-                          )}
-                        >
-                          Absent
-                        </button>
+        <>
+          {/* Telefon: lista compacta cu ✓ / ✗ pe fiecare rand (tabelul ar cere scroll lateral). */}
+          <ul
+            className={cn(
+              "mt-4 divide-y rounded-lg border bg-card transition-opacity sm:hidden",
+              isNavigating && "opacity-50"
+            )}
+          >
+            {filtered.map((student) => {
+              const mark = marks[student.id];
+              const saving = savingIds.has(student.id);
+              return (
+                <li key={student.id} className="flex items-center gap-3 py-2.5 pr-2.5 pl-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">{student.fullName}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">
+                      {student.studyYear === 2 ? "Anul II" : "Anul I"} ·{" "}
+                      {student.attendanceRate.percent === null
+                        ? "fără prezențe"
+                        : `${student.attendanceRate.percent}% (${student.attendanceRate.present} din ${student.attendanceRate.total})`}
+                      {sessionDate < student.enrolledOn ? " · înscris ulterior acestei date" : null}
+                    </p>
+                    {student.recentAttendance.length > 0 ? (
+                      <div className="mt-1.5">
+                        <AttendanceFormStrip records={student.recentAttendance} />
                       </div>
-                    </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
-                      <AttendanceFormStrip records={student.recentAttendance} />
-                    </td>
-                    <td className="px-3 py-2.5 tabular-nums">
-                      {student.attendanceRate.percent === null ? (
-                        "—"
-                      ) : (
-                        <>
-                          <span className="font-medium">{student.attendanceRate.percent}%</span>
-                          <span className="block text-sm whitespace-nowrap text-muted-foreground">
-                            {student.attendanceRate.present} din {student.attendanceRate.total}
-                          </span>
-                        </>
+                    ) : null}
+                  </div>
+                  <div role="group" aria-label={`Prezență ${student.fullName}`} className="flex gap-2">
+                    <button
+                      type="button"
+                      aria-pressed={mark === true}
+                      aria-label="Prezent"
+                      disabled={saving}
+                      onClick={() => saveMark(student, true)}
+                      className={cn(
+                        "grid size-10 place-items-center rounded-lg border transition-colors disabled:cursor-wait",
+                        mark === true
+                          ? "border-emerald-600 bg-emerald-600 text-white"
+                          : "border-input bg-background text-emerald-600"
                       )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                    >
+                      <Check className="size-5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={mark === false}
+                      aria-label="Absent"
+                      disabled={saving}
+                      onClick={() => saveMark(student, false)}
+                      className={cn(
+                        "grid size-10 place-items-center rounded-lg border transition-colors disabled:cursor-wait",
+                        mark === false
+                          ? "border-destructive bg-destructive text-white"
+                          : "border-input bg-background text-destructive"
+                      )}
+                    >
+                      <X className="size-5" aria-hidden="true" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div
+            className={cn(
+              "mt-4 hidden overflow-x-auto rounded-lg border transition-opacity sm:block",
+              isNavigating && "opacity-50"
+            )}
+          >
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">Nr.</th>
+                  <th className="w-full px-3 py-2.5 font-medium">Student</th>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">An</th>
+                  <th className="px-3 py-2.5 font-medium">Prezență la această dată</th>
+                  <th className="px-3 py-2.5 font-medium">Istoric (ultimele 10)</th>
+                  <th className="px-3 py-2.5 font-medium">Prezență totală</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((student, index) => {
+                  const mark = marks[student.id];
+                  const saving = savingIds.has(student.id);
+                  return (
+                    <tr key={student.id} className="border-t">
+                      <td className="px-3 py-2.5 text-right">{index + 1}</td>
+                      <td className="px-3 py-2.5">
+                        {student.fullName}
+                        <span className="block text-sm text-muted-foreground">
+                          Înscris în portal: {formatShortDate(student.enrolledOn)}
+                          {sessionDate < student.enrolledOn ? " · înscris ulterior acestei date" : null}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                        {student.studyYear === 2 ? "Anul II" : "Anul I"}
+                      </td>
+                      <td className="px-3 py-2.5">
+                        <div
+                          role="group"
+                          aria-label={`Prezență ${student.fullName}`}
+                          className="flex gap-2"
+                        >
+                          <button
+                            type="button"
+                            aria-pressed={mark === true}
+                            disabled={saving}
+                            onClick={() => saveMark(student, true)}
+                            className={cn(
+                              "h-9 min-w-24 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-wait",
+                              mark === true
+                                ? "border-emerald-600 bg-emerald-600 text-white"
+                                : "border-input bg-background hover:bg-muted"
+                            )}
+                          >
+                            Prezent
+                          </button>
+                          <button
+                            type="button"
+                            aria-pressed={mark === false}
+                            disabled={saving}
+                            onClick={() => saveMark(student, false)}
+                            className={cn(
+                              "h-9 min-w-24 rounded-lg border px-4 text-sm font-medium transition-colors disabled:cursor-wait",
+                              mark === false
+                                ? "border-destructive bg-destructive text-white"
+                                : "border-input bg-background hover:bg-muted"
+                            )}
+                          >
+                            Absent
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-3 py-2.5 whitespace-nowrap">
+                        <AttendanceFormStrip records={student.recentAttendance} />
+                      </td>
+                      <td className="px-3 py-2.5 tabular-nums">
+                        {student.attendanceRate.percent === null ? (
+                          "—"
+                        ) : (
+                          <>
+                            <span className="font-medium">{student.attendanceRate.percent}%</span>
+                            <span className="block text-sm whitespace-nowrap text-muted-foreground">
+                              {student.attendanceRate.present} din {student.attendanceRate.total}
+                            </span>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );

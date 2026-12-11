@@ -2,7 +2,7 @@ import { requireAdmin } from "@/lib/auth/require-admin";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { desc, eq, inArray } from "drizzle-orm";
-import { Download, Upload, Users } from "lucide-react";
+import { Download, Plus, Upload, Users } from "lucide-react";
 import { db } from "@/db";
 import { attendance, students } from "@/db/schema";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { isValidSessionDate, todaySessionDate } from "@/lib/attendance/session-d
 import { attendanceRate } from "@/lib/attendance/stats";
 import { cn } from "@/lib/utils";
 import { AttendanceSheet } from "./attendance-sheet";
+import { MoreActionsSheet } from "./more-actions-sheet";
 import { StudentsTable } from "./students-table";
 
 export const metadata: Metadata = {
@@ -128,8 +129,9 @@ export default async function StudentsPage({
     </Button>
   );
 
+  // Desktop: toate 3 butoanele in antet. Telefon: randul de sub titlu (mobileActions).
   const headerActions = (
-    <div className="flex flex-wrap gap-2">
+    <div className="hidden flex-wrap gap-2 sm:flex">
       <Button
         variant="outline"
         render={<Link href="/admin/studenti/import" />}
@@ -150,9 +152,20 @@ export default async function StudentsPage({
     </div>
   );
 
+  const mobileActions = (
+    <div className="mt-4 flex gap-2 sm:hidden">
+      <Button render={<Link href="/admin/studenti/nou" />} nativeButton={false} className="flex-1">
+        <Plus className="size-4" aria-hidden="true" />
+        Adaugă student
+      </Button>
+      <MoreActionsSheet />
+    </div>
+  );
+
   return (
     <div>
       <PageHeader title="Studenți" action={headerActions} />
+      {mobileActions}
 
       {allStudents.length === 0 ? (
         <EmptyState

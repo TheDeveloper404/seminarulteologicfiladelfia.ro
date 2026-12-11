@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatPhotoCount } from "@/lib/gallery/photo-count";
 
 interface GalleryCardProps {
   slug: string;
@@ -29,7 +30,7 @@ export function GalleryCard({ slug, title, year, coverUrl, photoCount }: Gallery
       <div className="p-4">
         <p className="font-heading text-base font-semibold text-foreground">{title}</p>
         <p className="mt-0.5 text-sm text-muted-foreground">
-          {year} · {photoCount} {photoCount === 1 ? "poză" : "poze"}
+          {year} · {formatPhotoCount(photoCount)}
         </p>
       </div>
     </Link>

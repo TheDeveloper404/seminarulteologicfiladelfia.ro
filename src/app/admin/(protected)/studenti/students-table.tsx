@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Search } from "lucide-react";
+import { Mail, Phone, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SortableHeader } from "@/components/app-shell/sortable-header";
@@ -83,90 +83,141 @@ export function StudentsTable({ students }: { students: StudentRow[] }) {
           Niciun student nu corespunde căutării „{query}”.
         </p>
       ) : (
-        <div className="mt-4 overflow-x-auto rounded-lg border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left">
-              <tr>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">ID</th>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">
-                  <SortableHeader
-                    label="Nr. mat."
-                    field="matricolNumber"
-                    activeField={sortField}
-                    direction={sortDirection}
-                    onSort={handleSort}
-                  />
-                </th>
-                <th className="w-full px-3 py-2.5 font-medium">
-                  <SortableHeader
-                    label="Nume"
-                    field="fullName"
-                    activeField={sortField}
-                    direction={sortDirection}
-                    onSort={handleSort}
-                  />
-                </th>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">Contact</th>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">
-                  <SortableHeader
-                    label="Înscris"
-                    field="enrollmentYear"
-                    activeField={sortField}
-                    direction={sortDirection}
-                    onSort={handleSort}
-                  />
-                </th>
-                <th className="px-3 py-2.5 font-medium whitespace-nowrap">
-                  <SortableHeader
-                    label="An"
-                    field="studyYear"
-                    activeField={sortField}
-                    direction={sortDirection}
-                    onSort={handleSort}
-                  />
-                </th>
-                <th className="px-3 py-2.5" />
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((student) => (
-                <tr key={student.id} className="border-t">
-                  <td className="px-3 py-2.5 font-mono whitespace-nowrap">{student.publicId}</td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">{student.matricolNumber ?? "—"}</td>
-                  <td className="px-3 py-2.5">{student.fullName}</td>
-                  <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
-                    {student.phone || student.email || "—"}
-                  </td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">{student.enrollmentYear}</td>
-                  <td className="px-3 py-2.5 whitespace-nowrap">
-                    {student.studyYear === 2 ? "Anul II" : "Anul I"}
-                  </td>
-                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
-                    <div className="flex justify-end gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        render={<Link href={`/admin/studenti/${student.id}/note`} />}
-                        nativeButton={false}
-                      >
-                        Note
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        render={<Link href={`/admin/studenti/${student.id}`} />}
-                        nativeButton={false}
-                      >
-                        Editează
-                      </Button>
-                      <DeleteStudentButton studentId={student.id} studentName={student.fullName} />
-                    </div>
-                  </td>
+        <>
+          {/* Telefon: carduri (tabelul ar cere scroll lateral). */}
+          <ul className="mt-4 flex flex-col gap-3 sm:hidden">
+            {filtered.map((student) => (
+              <li key={student.id} className="rounded-lg border bg-card p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <p className="font-semibold">{student.fullName}</p>
+                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                    {student.publicId}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  Nr. {student.matricolNumber ?? "—"} · {student.studyYear === 2 ? "Anul II" : "Anul I"} ·
+                  înscris {student.enrollmentYear}
+                </p>
+                {student.phone || student.email ? (
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    {student.phone ? (
+                      <Phone className="size-3.5 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+                    )}
+                    <span className="truncate">{student.phone || student.email}</span>
+                  </p>
+                ) : null}
+                <div className="mt-3 flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    render={<Link href={`/admin/studenti/${student.id}/note`} />}
+                    nativeButton={false}
+                  >
+                    Note
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1"
+                    render={<Link href={`/admin/studenti/${student.id}`} />}
+                    nativeButton={false}
+                  >
+                    Editează
+                  </Button>
+                  <DeleteStudentButton studentId={student.id} studentName={student.fullName} />
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-4 hidden overflow-x-auto rounded-lg border sm:block">
+            <table className="w-full text-sm">
+              <thead className="bg-muted/50 text-left">
+                <tr>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">ID</th>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                    <SortableHeader
+                      label="Nr. mat."
+                      field="matricolNumber"
+                      activeField={sortField}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    />
+                  </th>
+                  <th className="w-full px-3 py-2.5 font-medium">
+                    <SortableHeader
+                      label="Nume"
+                      field="fullName"
+                      activeField={sortField}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    />
+                  </th>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">Contact</th>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                    <SortableHeader
+                      label="Înscris"
+                      field="enrollmentYear"
+                      activeField={sortField}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    />
+                  </th>
+                  <th className="px-3 py-2.5 font-medium whitespace-nowrap">
+                    <SortableHeader
+                      label="An"
+                      field="studyYear"
+                      activeField={sortField}
+                      direction={sortDirection}
+                      onSort={handleSort}
+                    />
+                  </th>
+                  <th className="px-3 py-2.5" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filtered.map((student) => (
+                  <tr key={student.id} className="border-t">
+                    <td className="px-3 py-2.5 font-mono whitespace-nowrap">{student.publicId}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">{student.matricolNumber ?? "—"}</td>
+                    <td className="px-3 py-2.5">{student.fullName}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap text-muted-foreground">
+                      {student.phone || student.email || "—"}
+                    </td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">{student.enrollmentYear}</td>
+                    <td className="px-3 py-2.5 whitespace-nowrap">
+                      {student.studyYear === 2 ? "Anul II" : "Anul I"}
+                    </td>
+                    <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                      <div className="flex justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          render={<Link href={`/admin/studenti/${student.id}/note`} />}
+                          nativeButton={false}
+                        >
+                          Note
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          render={<Link href={`/admin/studenti/${student.id}`} />}
+                          nativeButton={false}
+                        >
+                          Editează
+                        </Button>
+                        <DeleteStudentButton studentId={student.id} studentName={student.fullName} />
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
       )}
     </div>
   );
