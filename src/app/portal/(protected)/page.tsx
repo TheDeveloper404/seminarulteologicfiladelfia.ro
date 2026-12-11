@@ -177,7 +177,7 @@ export default async function PortalDashboardPage() {
                     <div className="min-w-0">
                       <a
                         href={`/api/materiale/${material.id}`}
-                        className="truncate font-medium text-primary underline"
+                        className="block truncate font-medium text-primary underline"
                       >
                         {material.title}
                       </a>
