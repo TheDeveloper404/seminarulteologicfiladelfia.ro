@@ -25,6 +25,23 @@ export async function verifyTurnstileToken(
     body: JSON.stringify({ secret: secretKey, response: token, remoteip: ip }),
   });
 
-  const data = (await response.json()) as { success: boolean };
-  return data.success === true;
+  // Cloudflare a raspuns de doua ori cu o pagina HTML in loc de JSON (18.12 si 29.12.2026).
+  // `response.json()` arunca atunci, iar login-ul dadea eroare de server. Un raspuns care nu e
+  // JSON valid inseamna verificare esuata: login-ul e refuzat cu mesajul normal („reincearca”).
+  // Logam codul HTTP si tipul raspunsului, ca sa vedem data viitoare ce a trimis Cloudflare.
+  let data: { success?: unknown } | null;
+  try {
+    data = (await response.json()) as { success?: unknown } | null;
+  } catch {
+    console.error(
+      JSON.stringify({
+        type: "turnstile_invalid_response",
+        status: response.status,
+        contentType: response.headers.get("content-type"),
+        at: new Date().toISOString(),
+      })
+    );
+    return false;
+  }
+  return data?.success === true;
 }

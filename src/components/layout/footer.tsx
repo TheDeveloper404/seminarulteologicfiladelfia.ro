@@ -1,11 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Mail, Phone } from "lucide-react";
 import { siteConfig } from "@/lib/content/site-config";
 
+// Anul se citeste doar in browser: paginile sunt pre-randate la build, deci un an calculat pe
+// server ramane inghetat in HTML (ex. `© 2026` dupa 1 ianuarie 2027) si nu se potriveste cu
+// anul din browser → eroarea React #418 la hidratare. Serverul si hidratarea dau `null`
+// (fara an), apoi React randeaza anul curent.
+const subscribeToNothing = () => () => {};
+const getClientYear = () => new Date().getFullYear();
+const getServerYear = () => null;
+
 export function Footer() {
-  const year = new Date().getFullYear();
+  const year = useSyncExternalStore(subscribeToNothing, getClientYear, getServerYear);
   const [showEgg, setShowEgg] = useState(false);
 
   return (
@@ -86,7 +94,7 @@ export function Footer() {
           aria-expanded={showEgg}
           className="cursor-default select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary"
         >
-          © {year} {siteConfig.name}. Toate drepturile rezervate.
+          © {year !== null && `${year} `}{siteConfig.name}. Toate drepturile rezervate.
         </button>
         {showEgg && (
           <span className="ml-2">

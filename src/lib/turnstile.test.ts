@@ -43,4 +43,37 @@ describe("verifyTurnstileToken", () => {
     );
     expect(await verifyTurnstileToken("bad-token", "1.2.3.4")).toBe(false);
   });
+
+  // Incident 18.12 / 29.12.2026: Cloudflare a trimis o pagina HTML; json() arunca SyntaxError
+  // si login-ul dadea eroare de server in loc de „verificare esuata, reincearca”.
+  it("returns false (does not throw) when Cloudflare answers with an HTML page", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret";
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        status: 502,
+        headers: new Headers({ "content-type": "text/html" }),
+        json: async () => {
+          throw new SyntaxError(`Unexpected token '<', "<!DOCTYPE "... is not valid JSON`);
+        },
+      })
+    );
+    expect(await verifyTurnstileToken("valid-token", "1.2.3.4")).toBe(false);
+    expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('"status":502'));
+    errorSpy.mockRestore();
+  });
+
+  it("returns false when Cloudflare answers with a server error in JSON", async () => {
+    process.env.TURNSTILE_SECRET_KEY = "secret";
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue({
+        status: 500,
+        headers: new Headers({ "content-type": "application/json" }),
+        json: async () => ({ success: false, "error-codes": ["internal-error"] }),
+      })
+    );
+    expect(await verifyTurnstileToken("valid-token", "1.2.3.4")).toBe(false);
+  });
 });
